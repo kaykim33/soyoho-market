@@ -47,6 +47,7 @@ nav a.on{background:var(--blue);color:#fff}
 .d.r{border:2px solid var(--blue);background:linear-gradient(90deg,var(--blue) 50%,transparent 50%)}
 .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mute);align-items:center}.legend span{display:inline-flex;gap:6px;align-items:center}
 .btns{display:flex;gap:6px}
+a.g{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--blue);color:var(--blue);font-weight:700;text-decoration:none;font-size:inherit}
 button.p,button.g{font:inherit;font-weight:700;border-radius:10px;min-height:44px;padding:0 16px;cursor:pointer;border:1px solid var(--blue)}
 button.p{background:var(--blue);color:#fff;flex:1}button.g{background:transparent;color:var(--blue)}
 button.x{background:none;border:0;color:var(--mute);cursor:pointer;min-height:36px;font:inherit;font-size:13px;text-decoration:underline}
@@ -137,6 +138,7 @@ body[data-view=give] header{background-color:#0d1946}body[data-view=give] header
   <div class="kpis" id="k1"></div>
   <div class="bar"><h2>상품</h2>
     <div class="legend"><span><i class="d s"></i>판매</span><span><i class="d r"></i>예약</span><span><i class="d"></i>남음</span>
+    <a class="g" href="/soyoho-market-template.xlsx" download="소요호마켓_상품등록양식.xlsx">양식 받기</a><button class="g w" id="expBtn">목록 내보내기</button>
     <button class="g w" id="impBtn">엑셀로 불러오기</button><input type="file" id="impFile" accept=".xlsx,.xls,.csv" hidden>
     <button class="g w" id="addItem">+ 상품 추가</button></div></div>
   <div class="qrow"><input id="q" type="search" inputmode="numeric" placeholder="품번 3자리 / 바코드 스캔" aria-label="품번 또는 상품명 검색" enterkeyhint="go"><button class="g" id="qMode" type="button" style="flex:none" aria-label="키보드 전환">가</button><span class="meta">품번 3자리를 치거나 스캐너로 찍으면 판매창이 바로 열려요</span></div>
@@ -378,6 +380,10 @@ $('#tDown').onclick=async()=>{const list=tagList();if(!list.length||!jbOk)return
   svg{width:100%;height:14mm}.pr{font-size:9pt;font-weight:700;text-align:right}</style></head>
   <body onload="setTimeout(()=>print(),300)"><div class="sheet">${list.map(lbl).join('')}</div></body></html>`;
   const url=URL.createObjectURL(new Blob([html],{type:'text/html'}));const a=document.createElement('a');a.href=url;a.download=`소요호마켓_태그_${roll?'50x30':'A4'}.html`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);status('태그 파일을 받았어요 — 열면 인쇄창이 떠요')};
+$('#expBtn').onclick=async()=>{try{await loadXLSX()}catch{status('엑셀 도구를 불러오지 못했어요');return}
+  const rows=[...S.items].sort((a,b)=>String(a.code||'~').localeCompare(String(b.code||'~'),'en',{numeric:true})).map(i=>({'품번':i.code?+i.code||i.code:'','상품명':i.name,'라인':LINES[i.line]?.n||'','정가(원)':+i.price||0,'준비수량':+i.stock||0,'기부율(%)':+i.rate||0,'메모':''}));
+  const ws=XLSX.utils.json_to_sheet(rows,{header:['품번','상품명','라인','정가(원)','준비수량','기부율(%)','메모']});ws['!cols']=[{wch:8},{wch:28},{wch:10},{wch:10},{wch:9},{wch:10},{wch:24}];
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'상품목록');XLSX.writeFile(wb,`소요호마켓_상품목록_${ymd(Date.now())}.xlsx`);status('현재 상품 목록을 내려받았어요')};
 $('#impBtn').onclick=()=>$('#impFile').click();
 $('#impFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
   try{status('엑셀 읽는 중…');await loadXLSX();const wb=XLSX.read(await f.arrayBuffer());
