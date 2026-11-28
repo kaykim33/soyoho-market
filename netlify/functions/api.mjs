@@ -5,6 +5,8 @@ import { getStore } from '@netlify/blobs';
 export const config = { path: '/api/*' };
 
 const COLS = ['items', 'sales', 'reservations', 'config'];
+// claude.ai 현황판에서 옮겨온 판매·예약 (1회만 들어감)
+const MIGRATE_1 = {"sales": {"ncogvw6jekufmgwmhd20": {"amount": 4000, "at": 1795840766452, "code": "523", "day": "11-28", "donation": 4000, "flags": {"resv": false, "sale": false, "service": false}, "itemId": "cho-523", "line": "cho", "listPrice": 4000, "name": "워리스톤(유령)", "note": "", "price": 4000, "qty": 1, "rate": 100, "resvId": null}, "sw17h0ccskmqjry1tcx4": {"amount": 0, "at": 1795840687765, "code": "506", "day": "11-28", "donation": 0, "flags": {"resv": false, "sale": false, "service": true}, "itemId": "cho-506", "line": "cho", "listPrice": 5000, "name": "표고 미니문진(냅킨포함)", "note": "", "price": 0, "qty": 1, "rate": 100, "resvId": null}}, "reservations": {"qy7sd3k7i9uwm5vh9bcv": {"at": 1795840834086, "itemId": "cho-517", "note": "", "paid": false, "pickedUp": false, "qty": 1, "who": "다은"}, "ux2iwryhsc0hm0btzeqe": {"at": 1795840812137, "itemId": "cho-516", "note": "", "paid": false, "pickedUp": false, "qty": 1, "who": "다은"}, "xuet0ryhuauohq2s3orx": {"at": 1795840796624, "itemId": "cho-517", "note": "", "paid": false, "pickedUp": false, "qty": 1, "who": "가영"}}};
 const SEED = [{"id": "cho-501", "code": "501", "name": "마그넷(꽃병_식물포함)", "line": "cho", "price": 7000, "stock": 8, "rate": 100}, {"id": "cho-502", "code": "502", "name": "맥세이프", "line": "cho", "price": 7000, "stock": 3, "rate": 100}, {"id": "cho-503", "code": "503", "name": "그립톡", "line": "cho", "price": 5000, "stock": 3, "rate": 100}, {"id": "cho-504", "code": "504", "name": "오너먼트", "line": "cho", "price": 4000, "stock": 3, "rate": 100}, {"id": "cho-505", "code": "505", "name": "표고 마그넷", "line": "cho", "price": 5000, "stock": 2, "rate": 100}, {"id": "cho-506", "code": "506", "name": "표고 미니문진(냅킨포함)", "line": "cho", "price": 5000, "stock": 5, "rate": 100}, {"id": "cho-507", "code": "507", "name": "지비츠(야구공)", "line": "cho", "price": 5000, "stock": 5, "rate": 100}, {"id": "cho-508", "code": "508", "name": "지비츠(조폭만두)", "line": "cho", "price": 4000, "stock": 1, "rate": 100}, {"id": "cho-509", "code": "509", "name": "지비츠(삼각김밥)", "line": "cho", "price": 4000, "stock": 3, "rate": 100}, {"id": "cho-510", "code": "510", "name": "지비츠(문어)", "line": "cho", "price": 4000, "stock": 1, "rate": 100}, {"id": "cho-511", "code": "511", "name": "지비츠(구름)", "line": "cho", "price": 4000, "stock": 2, "rate": 100}, {"id": "cho-512", "code": "512", "name": "지비츠(고양이)", "line": "cho", "price": 4000, "stock": 1, "rate": 100}, {"id": "cho-513", "code": "513", "name": "워리스톤(야구공)", "line": "cho", "price": 4000, "stock": 1, "rate": 100}, {"id": "cho-514", "code": "514", "name": "워리스톤(아저씨)", "line": "cho", "price": 4000, "stock": 1, "rate": 100}, {"id": "cho-515", "code": "515", "name": "워리스톤(눈사람)", "line": "cho", "price": 4000, "stock": 1, "rate": 100}, {"id": "cho-516", "code": "516", "name": "워리스톤(넙죽이)", "line": "cho", "price": 4000, "stock": 1, "rate": 100}, {"id": "cho-517", "code": "517", "name": "워리스톤(얼굴)", "line": "cho", "price": 4000, "stock": 2, "rate": 100}, {"id": "cho-518", "code": "518", "name": "워리스톤(곰)", "line": "cho", "price": 4000, "stock": 1, "rate": 100}, {"id": "cho-519", "code": "519", "name": "워리스톤(동글이)", "line": "cho", "price": 4000, "stock": 1, "rate": 100}, {"id": "cho-520", "code": "520", "name": "고집불통 귀컵", "line": "cho", "price": 12000, "stock": 4, "rate": 100}, {"id": "cho-521", "code": "521", "name": "마그넷(트리)", "line": "cho", "price": 3000, "stock": 4, "rate": 100}, {"id": "cho-522", "code": "522", "name": "수저받침(백청자)", "line": "cho", "price": 3000, "stock": 15, "rate": 100}, {"id": "cho-523", "code": "523", "name": "워리스톤(유령)", "line": "cho", "price": 4000, "stock": 1, "rate": 100}];
 
 const json = (body, status = 200) =>
@@ -31,6 +33,13 @@ async function init() {
       if (!(await items.get(id))) await items.setJSON(id, d);
     }
     await cfg.setJSON('seeded', { at: Date.now() });
+  }
+  if (!(await cfg.get('migrated-1'))) {
+    for (const [col, docs] of Object.entries(MIGRATE_1)) {
+      const st = store(col);
+      for (const [id, d] of Object.entries(docs)) if (!(await st.get(id))) await st.setJSON(id, d);
+    }
+    await cfg.setJSON('migrated-1', { at: Date.now() });
   }
   ready = true;
 }
