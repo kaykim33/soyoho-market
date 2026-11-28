@@ -120,6 +120,18 @@ body[data-view=give] header{background-color:#0d1946}body[data-view=give] header
 #v-give input{background:#ffffff14;border-color:#ffffff40;color:#fff}#v-give button.g{color:#fff;border-color:#ffffff80}
 #v-give .org{display:inline-flex;align-items:center;gap:8px;font-weight:700;font-size:15px;color:#fff;background:#ffffff1a;border:1px solid #ffffff40;border-radius:999px;padding:6px 14px;margin-bottom:14px}
 #v-give .org::before{content:"";width:8px;height:8px;border-radius:50%;background:#ff4d63}
+#cartBar{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;gap:10px;align-items:center;padding:12px max(4vw,16px) calc(12px + env(safe-area-inset-bottom));background:#16338f;color:#fff;box-shadow:0 -10px 30px -12px #0006}
+#cartBar>div{flex:1}#cartBar b{font-size:22px;margin-right:8px;white-space:nowrap}#cartBar .meta{color:#cdd8ff}
+#cartBar button.p{background:#fff;color:#16338f;border-color:#fff;flex:none}#cartBar button.g{color:#fff;border-color:#ffffff80}
+body.has-cart main{padding-bottom:90px}
+.pl{display:grid;grid-template-columns:1fr auto;gap:6px 10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.pl .nm2{font-weight:700}.pl .ctl{display:flex;gap:6px;align-items:center;flex-wrap:wrap;grid-column:1/-1}
+.pl .ctl input[type=number]{width:110px}.pl .ctl .q{display:inline-flex;align-items:center;gap:4px}.pl .ctl .q button{width:36px;min-height:36px;border-radius:50%;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;cursor:pointer}
+.pl .amt{text-align:right;font-weight:700;white-space:nowrap}
+.pay{display:flex;gap:6px;flex-wrap:wrap}
+.tot{display:flex;justify-content:space-between;align-items:baseline;font-size:18px}.tot b{font-size:28px;color:var(--blue)}
+.chg{display:grid;align-content:end;justify-items:end}.chg b{font-size:24px;white-space:nowrap}
+#dPay{width:min(520px,96vw)}#dPay form{max-height:88vh;overflow:auto}
 #v-give h3{font:700 15px "Noto Sans KR";color:#ffd6dc;margin:22px 0 0}
 @media(prefers-reduced-motion:no-preference){body[data-view=give]{animation:snow 40s linear infinite}@keyframes snow{to{background-position:0 1200px}}}
 </style>
@@ -151,6 +163,7 @@ body[data-view=give] header{background-color:#0d1946}body[data-view=give] header
 <section class="band" id="v-board" hidden>
   <div class="kpis" id="k2"></div>
   <h2>날짜별</h2><div class="scroll" id="byDay"></div>
+  <h2>결제수단별</h2><div class="scroll" id="byPay"></div>
   <h2>상품별</h2><div class="scroll" id="byItem"></div>
   <h2>판매 기록</h2><div class="scroll" id="log"></div>
 </section>
@@ -197,12 +210,22 @@ body[data-view=give] header{background-color:#0d1946}body[data-view=give] header
   <div class="calc" id="lMsg"></div>
   <div class="btns"><a class="g" href="/" style="display:inline-flex;align-items:center;padding:0 16px;border-radius:999px;border:1px solid var(--blue);color:var(--blue);text-decoration:none;font-weight:700">기부 현황 보기</a><button class="p">들어가기</button></div>
 </form></dialog>
+<div id="cartBar" hidden><div><b id="cbSum">0원</b><span class="meta" id="cbCnt"></span></div><button class="g" id="cbClear" type="button">비우기</button><button class="p" id="cbPay" type="button">계산하기</button></div>
+<dialog id="dPay"><form id="fPay">
+  <h2 style="margin:0">계산</h2>
+  <div id="pLines"></div>
+  <div class="pay" id="pMethod"><button type="button" data-m="cash" class="chip on">현금</button><button type="button" data-m="transfer" class="chip">계좌이체</button><button type="button" data-m="card" class="chip">카드</button></div>
+  <div class="tot"><span>합계</span><b id="pTotal">0원</b></div>
+  <div class="two" id="pCashRow"><label>받은 돈<input id="pGot" type="number" inputmode="numeric" min="0" step="1000"></label><div class="chg"><span class="meta">거스름돈</span><b id="pChange">-</b></div></div>
+  <div class="calc" id="pGive"></div>
+  <div class="btns"><button type="button" class="g" data-close>닫기</button><button class="p" id="pOk">결제 완료</button></div>
+</form></dialog>
 <dialog id="dSale"><form method="dialog" id="fSale">
   <h2 style="margin:0" id="sTitle">판매</h2>
   <label id="sResvL">예약 수령<select id="sResv"></select></label>
   <div class="two"><label>수량<input id="sQty" type="number" min="1" value="1" inputmode="numeric"></label>
   <label>실판매 단가(원)<input id="sPrice" type="number" min="0" inputmode="numeric"></label></div>
-  <label>판매일<input id="sDate" type="date"></label>
+  <div class="two"><label>판매일<input id="sDate" type="date"></label><label>결제<select id="sPay"><option value="cash">현금</option><option value="transfer">계좌이체</option><option value="card">카드</option></select></label></div>
   <label class="ck"><input type="checkbox" id="sSale">마감 세일</label>
   <label class="ck"><input type="checkbox" id="sSvc">선생님 서비스 (무료·덤)</label>
   <div class="two"><label>기부율(%)<input id="sRate" type="number" min="0" max="100" inputmode="numeric"></label>
@@ -268,7 +291,7 @@ function render(){
     return `<div class="item ${it.line==='cho'?'cho':''}"><div class="row"><button class="nm w" data-edit="${esc(it.id)}"><span class="code">${esc(it.code||'')}</span> ${esc(it.name)}</button><span class="tag">${esc(LINES[it.line]?.n||'')} · 기부 ${esc(it.rate)}%</span></div>
     <div class="meta"><b>${won(it.price)}</b> · 남음 <b>${st.left}</b> / ${n}${st.rv?` · 예약 <b>${st.rv}</b>`:''}</div>
     <div class="dots" aria-label="판매 ${st.sold}, 예약 ${st.rv}, 남음 ${st.left}">${dots}</div>
-    <div class="btns"><button class="p w" data-sell="${esc(it.id)}" ${st.left||st.rv?'':'disabled'}>판매</button><button class="g w" data-resv="${esc(it.id)}" ${st.left?'':'disabled'}>예약</button></div></div>`}).join('')
+    <div class="btns"><button class="p w" data-sell="${esc(it.id)}" ${st.left>cartQty(it.id)||st.rv?'':'disabled'}>${st.left>cartQty(it.id)?'담기'+(cartQty(it.id)?' ('+cartQty(it.id)+')':''):st.rv?'예약 수령':st.left?'모두 담음':'품절'}</button><button class="g w" data-resv="${esc(it.id)}" ${st.left?'':'disabled'}>예약</button></div></div>`}).join('')
     :`<div class="empty">${S.loaded<3?'불러오는 중…':(Q?'검색 결과가 없어요.':'아직 상품이 없어요. ‘엑셀로 불러오기’나 ‘+ 상품 추가’로 작품을 등록하세요.')}</div>`;
   // reservations
   const open=S.resv.filter(r=>!r.pickedUp),done=S.resv.filter(r=>r.pickedUp);
@@ -276,9 +299,11 @@ function render(){
   $('#resv').innerHTML=S.resv.length?`<table><thead><tr><th>예약자</th><th>상품</th><th class="n">수량</th><th>상태</th><th></th></tr></thead><tbody>${[...open,...done].map(r=>`<tr><td>${esc(r.who)}${r.note?`<div class="meta">${esc(r.note)}</div>`:''}</td><td>${esc(iname(r.itemId))}</td><td class="n">${esc(r.qty)}</td><td>${r.pickedUp?'수령 완료':(r.paid?'<span class="flag f-resv">선결제</span>':'')+'대기'}</td><td class="n">${r.pickedUp?'':`<button class="g w" data-pick="${esc(r.id)}">수령</button> <button class="x w" data-rdel="${esc(r.id)}">취소</button>`}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">예약이 없어요.</div>';
   // sales tables
   const a=[...daySales()].sort((x,y)=>y.at-x.at);
-  const logT=rows=>rows.length?`<table><thead><tr><th>시간</th><th>상품</th><th class="n">수량</th><th class="n">금액</th><th class="n">기부</th><th></th></tr></thead><tbody>${rows.map(s=>`<tr><td>${dk(s.at)!==dk(Date.now())?esc(dk(s.at).replace('-','.'))+' ':''}${tm(s.at)}</td><td><span class="code">${esc(s.code||'')}</span> ${esc(s.name)} ${flags(s)}${s.note?`<div class="meta">${esc(s.note)}</div>`:''}</td><td class="n">${esc(s.qty)}</td><td class="n">${won(s.amount)}</td><td class="n">${won(s.donation)}</td><td class="n"><button class="x w" data-sdel="${esc(s.id)}">되돌리기</button></td></tr>`).join('')}</tbody></table>`:'<div class="empty">판매 기록이 없어요.</div>';
+  const logT=rows=>rows.length?`<table><thead><tr><th>시간</th><th>상품</th><th class="n">수량</th><th class="n">금액</th><th class="n">기부</th><th></th></tr></thead><tbody>${rows.map(s=>`<tr><td>${dk(s.at)!==dk(Date.now())?esc(dk(s.at).replace('-','.'))+' ':''}${tm(s.at)}</td><td><span class="code">${esc(s.code||'')}</span> ${esc(s.name)} ${flags(s)}${s.pay&&s.pay!=='cash'?`<span class="flag f-resv">${s.pay==='card'?'카드':'이체'}</span>`:''}${s.note?`<div class="meta">${esc(s.note)}</div>`:''}</td><td class="n">${esc(s.qty)}</td><td class="n">${won(s.amount)}</td><td class="n">${won(s.donation)}</td><td class="n"><button class="x w" data-sdel="${esc(s.id)}">되돌리기</button></td></tr>`).join('')}</tbody></table>`:'<div class="empty">판매 기록이 없어요.</div>';
   $('#recent').innerHTML=logT(a.slice(0,6));$('#log').innerHTML=logT(a);
   $('#byDay').innerHTML=`<table><thead><tr><th>날짜</th><th class="n">판매</th><th class="n">매출</th><th class="n">기부</th><th class="n">세일</th><th class="n">서비스</th></tr></thead><tbody>${DAYS.slice(1).map(([k,l])=>{const b=S.sales.filter(s=>inDay(s,k));return `<tr><td>${l}</td><td class="n">${sum(b,s=>s.qty)}점</td><td class="n">${won(sum(b,s=>s.amount))}</td><td class="n">${won(sum(b,s=>s.donation))}</td><td class="n">${b.filter(s=>s.flags?.sale).length}</td><td class="n">${b.filter(s=>s.flags?.service).length}</td></tr>`}).join('')}</tbody></table>`;
+  const PM={cash:'현금',transfer:'계좌이체',card:'카드',etc:'미지정'};const pa=daySales();
+  $('#byPay').innerHTML=`<table><thead><tr><th>결제수단</th><th class="n">건수</th><th class="n">금액</th></tr></thead><tbody>${['cash','transfer','card','etc'].map(k=>{const b=pa.filter(x=>(x.pay||'etc')===k);return b.length?`<tr><td>${PM[k]}</td><td class="n">${new Set(b.map(x=>x.order||x.id)).size}</td><td class="n">${won(sum(b,x=>x.amount))}</td></tr>`:''}).join('')||'<tr><td colspan="3">기록 없음</td></tr>'}</tbody></table>`;
   const bi=S.items.map(it=>{const b=a.filter(s=>s.itemId===it.id);return{it,q:sum(b,s=>s.qty),m:sum(b,s=>s.amount),g:sum(b,s=>s.donation)}}).sort((x,y)=>y.q-x.q);
   $('#byItem').innerHTML=bi.length?`<table><thead><tr><th>상품</th><th class="n">판매</th><th class="n">매출</th><th class="n">기부</th><th class="n">남음</th></tr></thead><tbody>${bi.map(r=>`<tr><td><span class="code">${esc(r.it.code||'')}</span> ${esc(r.it.name)} <span class="tag">${esc(LINES[r.it.line]?.n||'')}</span></td><td class="n">${r.q}</td><td class="n">${won(r.m)}</td><td class="n">${won(r.g)}</td><td class="n">${itemStat(r.it).left}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">상품이 없어요.</div>';
   // give (always all days)
@@ -296,12 +321,13 @@ function render(){
   if(document.activeElement!==$('#goal'))$('#goal').value=goal||'';
   document.querySelectorAll('.w').forEach(e=>{if(!S.canWrite)e.disabled=true});
   if(!$('#v-tags').hidden)renderTags();
+  drawCart();
   $('#goalRow').hidden=!S.canWrite;
 }
 
 function route(){const h=location.hash.slice(1);let v=['board','give','tags'].includes(h)?h:'sell';if(!S.canWrite)v='give';$('nav').hidden=!S.canWrite;
   for(const k of['sell','board','give','tags']){$('#v-'+k).hidden=k!==v;$('#t-'+k).classList.toggle('on',k===v)}
-  document.body.dataset.view=v;  $('#days').hidden=v==='give'||v==='tags';if(v==='tags')renderTags();if(v==='sell')setTimeout(()=>{if(!document.querySelector('dialog[open]'))$('#q').focus()},50)}
+  document.body.dataset.view=v;if(typeof drawCart==='function')try{drawCart()}catch{};  $('#days').hidden=v==='give'||v==='tags';if(v==='tags')renderTags();if(v==='sell')setTimeout(()=>{if(!document.querySelector('dialog[open]'))$('#q').focus()},50)}
 addEventListener('hashchange',route);
 
 const status=t=>$('#st').textContent=t?' · '+t:'';
@@ -326,7 +352,7 @@ $('#fSale').onsubmit=e=>{e.preventDefault();const q=Math.max(1,+$('#sQty').value
   $('#dSale').close();
   const dsel=$('#sDate').value,tnow=Date.now();const now=dsel&&dsel!==ymd(tnow)?new Date(dsel+'T'+new Date(tnow).toTimeString().slice(0,8)).getTime():tnow;
   w(async()=>{
-    await db.collection('sales').add({itemId:it.id,code:it.code||'',name:it.name,line:it.line,qty:q,listPrice:+it.price,price:p,amount:q*p,rate:r,donation:Math.round(q*p*r/100),flags:{sale:$('#sSale').checked,service:$('#sSvc').checked,resv:!!rid},resvId:rid||null,note:$('#sNote').value.trim(),at:now,day:dk(now)});
+    await db.collection('sales').add({itemId:it.id,code:it.code||'',name:it.name,line:it.line,qty:q,listPrice:+it.price,price:p,amount:q*p,rate:r,donation:Math.round(q*p*r/100),flags:{sale:$('#sSale').checked,service:$('#sSvc').checked,resv:!!rid},resvId:rid||null,note:$('#sNote').value.trim(),pay:$('#sPay').value,at:now,day:dk(now)});
     if(rid)await db.doc('reservations/'+rid).update({pickedUp:true,pickedAt:now})})};
 
 // item dialog
@@ -347,17 +373,17 @@ document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('di
 $('#addItem').onclick=()=>openItem();$('#addResv').onclick=()=>openResv();
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const ds=t.dataset;
   if(ds.day){S.day=ds.day;render()}
-  else if(ds.sell)openSale(ds.sell);else if(ds.resv)openResv(ds.resv);else if(ds.edit)openItem(ds.edit);
+  else if(ds.sell)pick(ds.sell);else if(ds.resv)openResv(ds.resv);else if(ds.edit)openItem(ds.edit);
   else if(ds.pick){const r=S.resv.find(x=>x.id===ds.pick);if(r)openSale(r.itemId,r.id)}
   else if(ds.rdel){if(!ds.ok){ds.ok=1;t.textContent='확인';return}w(()=>db.doc('reservations/'+ds.rdel).delete())}
   else if(ds.sdel){if(!ds.ok){ds.ok=1;t.textContent='정말?';return}const s=S.sales.find(x=>x.id===ds.sdel);
     w(async()=>{await db.doc('sales/'+ds.sdel).delete();if(s?.resvId)await db.doc('reservations/'+s.resvId).update({pickedUp:false})})}});
 // excel import: '상품목록' sheet, same name → update
 const loadXLSX=()=>window.XLSX?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)});
-$('#q').oninput=()=>{const v=$('#q').value.trim();const hit=/^\d{3}$/.test(v)&&S.items.find(i=>String(i.code)===v);clearTimeout(qt);if(hit){qt=setTimeout(()=>{$('#q').value='';Q='';render();openSale(hit.id)},250);return}Q=v.toUpperCase();render()};
+$('#q').oninput=()=>{const v=$('#q').value.trim();const hit=/^\d{3}$/.test(v)&&S.items.find(i=>String(i.code)===v);clearTimeout(qt);if(hit){qt=setTimeout(()=>{$('#q').value='';Q='';render();pick(hit.id)},250);return}Q=v.toUpperCase();render()};
 $('#qMode').onclick=()=>{const num=$('#q').inputMode==='numeric';$('#q').inputMode=num?'text':'numeric';$('#qMode').textContent=num?'123':'가';$('#q').placeholder=num?'상품명 검색':'품번 3자리 / 바코드 스캔';$('#q').focus()};
 $('#q').onkeydown=e=>{if(e.key!=='Enter')return;e.preventDefault();clearTimeout(qt);const c=normCode($('#q').value);const it=S.items.find(i=>i.code===c);
-  if(it){$('#q').value='';Q='';render();openSale(it.id)}else status(c?'품번 '+c+'을 찾지 못했어요':'')};
+  if(it){$('#q').value='';Q='';render();pick(it.id)}else status(c?'품번 '+c+'을 찾지 못했어요':'')};
 document.querySelectorAll('dialog').forEach(d=>d.addEventListener('close',()=>{if(!$('#v-sell').hidden)$('#q').focus()}));
 // barcode tags
 const loadJB=()=>window.JsBarcode?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/jsbarcode/3.11.6/JsBarcode.all.min.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)});
@@ -380,6 +406,47 @@ $('#tDown').onclick=async()=>{const list=tagList();if(!list.length||!jbOk)return
   svg{width:100%;height:14mm}.pr{font-size:9pt;font-weight:700;text-align:right}</style></head>
   <body onload="setTimeout(()=>print(),300)"><div class="sheet">${list.map(lbl).join('')}</div></body></html>`;
   const url=URL.createObjectURL(new Blob([html],{type:'text/html'}));const a=document.createElement('a');a.href=url;a.download=`소요호마켓_태그_${roll?'50x30':'A4'}.html`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);status('태그 파일을 받았어요 — 열면 인쇄창이 떠요')};
+// ── 장바구니 · 계산 ──
+let CART=[];try{CART=JSON.parse(localStorage.getItem('soyohoCart')||'[]')}catch{}
+let PAY='cash';
+const saveCart=()=>{try{localStorage.setItem('soyohoCart',JSON.stringify(CART))}catch{};drawCart()};
+function cartQty(id){return CART.filter(c=>c.itemId===id).reduce((t,c)=>t+c.qty,0)}
+function pick(id){const it=S.items.find(i=>i.id===id);if(!it)return;const st=itemStat(it);
+  if(st.left>cartQty(id)){const c=CART.find(c=>c.itemId===id&&!c.svc&&c.price===+it.price);if(c)c.qty++;else CART.push({itemId:id,qty:1,price:+it.price,svc:false});saveCart();render();status(`${it.code?it.code+' ':''}${it.name} 담음`)}
+  else if(st.rv)openSale(id);else status('남은 수량이 없어요')}
+const lineAmt=c=>c.svc?0:c.qty*c.price;
+function drawCart(){CART=CART.filter(c=>S.items.some(i=>i.id===c.itemId)||!S.items.length);
+  const n=CART.reduce((t,c)=>t+c.qty,0),sumv=CART.reduce((t,c)=>t+lineAmt(c),0);
+  const show=n>0&&S.canWrite&&!$('#v-sell').hidden;$('#cartBar').hidden=!show;document.body.classList.toggle('has-cart',show);
+  $('#cbSum').textContent=won(sumv);$('#cbCnt').textContent=`${n}점`;
+  if($('#dPay').open)drawPay()}
+function drawPay(){const it=id=>S.items.find(i=>i.id===id)||{};
+  $('#pLines').innerHTML=CART.length?CART.map((c,k)=>{const i=it(c.itemId);return `<div class="pl"><div class="nm2"><span class="code">${esc(i.code||'')}</span> ${esc(i.name||'')}${c.price<+i.price&&!c.svc?' <span class="flag f-sale">세일</span>':''}${c.svc?' <span class="flag f-svc">서비스</span>':''}</div><div class="amt">${won(lineAmt(c))}</div>
+    <div class="ctl"><span class="q"><button type="button" data-dq="${k}" data-d="-1" aria-label="빼기">−</button><b>${c.qty}</b><button type="button" data-dq="${k}" data-d="1" aria-label="더하기">+</button></span>
+    <input type="number" inputmode="numeric" min="0" value="${c.price}" data-pp="${k}" aria-label="단가"><label class="ck"><input type="checkbox" data-sv="${k}" ${c.svc?'checked':''}>서비스</label></div></div>`}).join(''):'<div class="empty">담은 상품이 없어요</div>';
+  const tot=CART.reduce((t,c)=>t+lineAmt(c),0);$('#pTotal').textContent=won(tot);
+  document.querySelectorAll('#pMethod .chip').forEach(b=>b.classList.toggle('on',b.dataset.m===PAY));
+  $('#pCashRow').hidden=PAY!=='cash';const got=+$('#pGot').value||0;
+  $('#pChange').textContent=PAY==='cash'&&got?(got>=tot?won(got-tot):'부족 '+won(tot-got)):'-';
+  const g=CART.reduce((t,c)=>{const i=it(c.itemId);return t+Math.round(lineAmt(c)*(+i.rate||0)/100)},0);$('#pGive').innerHTML=`이번 계산 기부 <b>${won(g)}</b>`;
+  $('#pOk').disabled=!CART.length}
+$('#pLines').addEventListener('click',e=>{const b=e.target.closest('[data-dq]');if(!b)return;const c=CART[+b.dataset.dq];if(!c)return;
+  const st=itemStat(S.items.find(i=>i.id===c.itemId)||{});const nq=c.qty+(+b.dataset.d);
+  if(nq<=0)CART.splice(+b.dataset.dq,1);else if(+b.dataset.d>0&&cartQty(c.itemId)>=st.left)status('남은 수량을 넘어요');else c.qty=nq;saveCart()});
+$('#pLines').addEventListener('change',e=>{const t=e.target;if(t.dataset.pp){const c=CART[+t.dataset.pp];if(c){c.price=Math.max(0,+t.value||0);saveCart()}}
+  if(t.dataset.sv){const c=CART[+t.dataset.sv];if(c){c.svc=t.checked;saveCart()}}});
+$('#pMethod').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;PAY=b.dataset.m;drawPay();if(PAY==='cash')$('#pGot').focus()};
+$('#pGot').oninput=drawPay;
+$('#cbPay').onclick=()=>{$('#pGot').value='';PAY='cash';drawPay();$('#dPay').showModal()};
+$('#cbClear').onclick=()=>{if(!$('#cbClear').dataset.ok){$('#cbClear').dataset.ok=1;$('#cbClear').textContent='정말?';setTimeout(()=>{delete $('#cbClear').dataset.ok;$('#cbClear').textContent='비우기'},2500);return}
+  delete $('#cbClear').dataset.ok;$('#cbClear').textContent='비우기';CART=[];saveCart();render()};
+$('#fPay').onsubmit=e=>{e.preventDefault();if(!CART.length)return;const lines=CART.slice(),pay=PAY,order=Date.now().toString(36);
+  $('#dPay').close();CART=[];saveCart();
+  w(async()=>{const now=Date.now();
+    for(const c of lines){const it=S.items.find(i=>i.id===c.itemId);if(!it)continue;const amount=lineAmt(c),rate=+it.rate||0;
+      await api('POST','sales',{itemId:it.id,code:it.code||'',name:it.name,line:it.line,qty:c.qty,listPrice:+it.price,price:c.svc?0:c.price,amount,rate,donation:Math.round(amount*rate/100),
+        flags:{sale:!c.svc&&c.price<+it.price,service:c.svc,resv:false},resvId:null,note:'',pay,order,at:now,day:dk(now)})}
+    await load();status(`결제 완료 · ${won(lines.reduce((t,c)=>t+lineAmt(c),0))}`)})};
 $('#expBtn').onclick=async()=>{try{await loadXLSX()}catch{status('엑셀 도구를 불러오지 못했어요');return}
   const rows=[...S.items].sort((a,b)=>String(a.code||'~').localeCompare(String(b.code||'~'),'en',{numeric:true})).map(i=>({'품번':i.code?+i.code||i.code:'','상품명':i.name,'라인':LINES[i.line]?.n||'','정가(원)':+i.price||0,'준비수량':+i.stock||0,'기부율(%)':+i.rate||0,'메모':''}));
   const ws=XLSX.utils.json_to_sheet(rows,{header:['품번','상품명','라인','정가(원)','준비수량','기부율(%)','메모']});ws['!cols']=[{wch:8},{wch:28},{wch:10},{wch:10},{wch:9},{wch:10},{wch:24}];
