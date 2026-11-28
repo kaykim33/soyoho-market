@@ -78,10 +78,8 @@ input,select{font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(
 .status{font-size:13px;color:var(--mute)}
 .code{font-family:ui-monospace,Menlo,monospace;font-size:13px;color:var(--mute);white-space:nowrap}
 #q{max-width:360px}.qrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
-.labels{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
-.lb{background:#fff;color:#111;border:1px dashed #bbb;border-radius:8px;padding:8px 10px;display:grid;gap:2px}
-.lb .t{display:flex;justify-content:space-between;gap:6px;font-size:12px}.lb .t b{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.lb svg{width:100%;height:46px}.lb .pr{font-size:13px;font-weight:700;text-align:right}
+.labels{display:flex;flex-wrap:wrap;gap:6px;padding:12px;background:#fff;border-radius:12px;border:1px solid var(--line)}
+.labels .mt{outline:1px dashed #bbb}
 .scroll{overflow-x:auto}
 @media(max-width:600px){table{font-size:13px}}
 @media(prefers-reduced-motion:no-preference){#glaze{transition:transform 1.2s ease}}
@@ -172,9 +170,10 @@ body.has-cart main{padding-bottom:90px}
   <div class="bar" style="margin-top:0"><h2>품번 태그</h2>
     <div class="row"><select id="tLine" aria-label="라인"><option value="">전체 라인</option><option value="so">소요호</option><option value="cho">초소요호</option></select>
     <select id="tQty" aria-label="장수"><option value="stock">준비 수량만큼</option><option value="one">상품별 1장</option></select>
-    <select id="tSize" aria-label="용지"><option value="a4">A4 라벨지 24칸 (63.5×33.9mm)</option><option value="roll">라벨 프린터 50×30mm</option></select>
+    <select id="tSize" aria-label="크기"><option value="a4s">A4 · 초소형 25×12mm</option><option value="a4m">A4 · 소형 30×15mm</option><option value="rolls">라벨 프린터 25×12mm</option><option value="rollm">라벨 프린터 30×15mm</option></select>
     <button class="p" id="tDown" style="flex:none">인쇄용 파일 받기</button></div></div>
   <p class="meta" id="tInfo"></p>
+  <style id="tagCss"></style><p class="meta">실제 크기에 가깝게 보여요. 바코드 + 품번 + 가격만 들어가요.</p>
   <div class="labels" id="labels"></div>
 </section>
 <section class="band" id="v-give" hidden>
@@ -389,22 +388,23 @@ const loadJB=()=>window.JsBarcode?Promise.resolve():new Promise((ok,no)=>{const 
 const tagList=()=>{const l=$('#tLine').value,one=$('#tQty').value==='one';const out=[];
   [...S.items].filter(i=>i.code&&(!l||i.line===l)).sort((a,b)=>String(a.code).localeCompare(String(b.code),'en',{numeric:true}))
   .forEach(i=>{const n=one?1:Math.max(0,+i.stock||0);for(let k=0;k<n;k++)out.push(i)});return out};
-const bc=code=>{const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');JsBarcode(svg,code,{format:'CODE128',displayValue:true,fontSize:14,height:40,margin:0,width:2,textMargin:1,font:'monospace'});svg.removeAttribute('style');return svg.outerHTML};
-const lbl=i=>`<div class="lb"><div class="t"><b>${esc(i.name)}</b><span>${esc(LINES[i.line]?.n||'')}</span></div>${bc(String(i.code))}<div class="pr">${won(i.price)}</div></div>`;
+const SZ={a4s:{w:25,h:12,cols:7,gx:2.5,gy:1.5},a4m:{w:30,h:15,cols:6,gx:2.5,gy:1.5},rolls:{w:25,h:12,roll:1},rollm:{w:30,h:15,roll:1}};
+const bc=code=>{const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');JsBarcode(svg,code,{format:'CODE128',displayValue:false,height:40,margin:0,width:2});svg.removeAttribute('style');svg.removeAttribute('width');svg.removeAttribute('height');svg.setAttribute('preserveAspectRatio','none');return svg.outerHTML};
+const lbl=i=>`<div class="mt">${bc(String(i.code))}<div class="mi"><b>${esc(i.code)}</b><span>${won(i.price)}</span></div></div>`;
+const tagCss=z=>`.mt{box-sizing:border-box;width:${z.w}mm;height:${z.h}mm;padding:1mm 1.8mm .8mm;display:flex;flex-direction:column;gap:.5mm;background:#fff;color:#000;overflow:hidden}
+.mt svg{flex:1;width:100%;min-height:0;display:block}.mi{display:flex;justify-content:space-between;align-items:baseline;font:700 ${z.h<=12?6:7}pt/1 Arial,"Noto Sans KR",sans-serif;letter-spacing:-.1px}.mi span{font-weight:600}`;
 let jbOk=false;
 async function renderTags(){if($('#v-tags').hidden)return;const list=tagList();
   $('#tInfo').textContent=list.length?`태그 ${list.length}장${S.items.some(i=>!i.code)?' · 품번 없는 상품은 빠졌어요':''}`:'품번이 있는 상품이 없어요.';
+  $('#tagCss').textContent=tagCss(SZ[$('#tSize').value]);
   try{await loadJB();jbOk=true;$('#labels').innerHTML=list.slice(0,60).map(lbl).join('')+(list.length>60?`<div class="meta">미리보기는 60장까지 · 파일에는 전부 들어가요</div>`:'')}catch{$('#labels').innerHTML='<div class="empty">바코드 도구를 불러오지 못했어요.</div>'}}
-['#tLine','#tQty'].forEach(s=>$(s).onchange=renderTags);
-$('#tDown').onclick=async()=>{const list=tagList();if(!list.length||!jbOk)return;const roll=$('#tSize').value==='roll';
-  const css=roll?'@page{size:50mm 30mm;margin:0}.lb{width:50mm;height:30mm;padding:2mm 3mm;page-break-after:always}'
-    :'@page{size:A4;margin:12.9mm 7.2mm}.sheet{display:grid;grid-template-columns:repeat(3,63.5mm);grid-auto-rows:33.9mm;column-gap:2.5mm}.lb{padding:2.5mm 3.5mm}';
-  const html=`<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>소요호 마켓 태그</title><style>${css}
-  body{margin:0;font-family:"Noto Sans KR",sans-serif}.lb{box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden}
-  .t{display:flex;justify-content:space-between;gap:4px;font-size:8pt}.t b{font-size:8.5pt;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  svg{width:100%;height:14mm}.pr{font-size:9pt;font-weight:700;text-align:right}</style></head>
+['#tLine','#tQty','#tSize'].forEach(s=>$(s).onchange=renderTags);
+$('#tDown').onclick=async()=>{const list=tagList();if(!list.length||!jbOk)return;const k=$('#tSize').value,z=SZ[k];
+  const page=z.roll?`@page{size:${z.w}mm ${z.h}mm;margin:0}.mt{page-break-after:always}`
+    :`@page{size:A4;margin:8mm}.sheet{display:grid;grid-template-columns:repeat(${z.cols},${z.w}mm);grid-auto-rows:${z.h}mm;column-gap:${z.gx}mm;row-gap:${z.gy}mm;justify-content:center}.mt{outline:.1mm dashed #bbb}`;
+  const html=`<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>소요호 마켓 태그</title><style>body{margin:0}${page}${tagCss(z)}</style></head>
   <body onload="setTimeout(()=>print(),300)"><div class="sheet">${list.map(lbl).join('')}</div></body></html>`;
-  const url=URL.createObjectURL(new Blob([html],{type:'text/html'}));const a=document.createElement('a');a.href=url;a.download=`소요호마켓_태그_${roll?'50x30':'A4'}.html`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);status('태그 파일을 받았어요 — 열면 인쇄창이 떠요')};
+  const url=URL.createObjectURL(new Blob([html],{type:'text/html'}));const a=document.createElement('a');a.href=url;a.download=`소요호마켓_태그_${z.w}x${z.h}${z.roll?'_라벨프린터':'_A4'}.html`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);status('태그 파일을 받았어요 — 열면 인쇄창이 떠요 (배율 100%로 인쇄)')};
 // ── 장바구니 · 계산 ──
 let CART=[];try{CART=JSON.parse(localStorage.getItem('soyohoCart')||'[]')}catch{}
 let PAY='card';
