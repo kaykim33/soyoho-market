@@ -419,7 +419,7 @@ $('#fLogin').onsubmit=async e=>{e.preventDefault();const pw=$('#lPw').value;$('#
 $('#logout').onclick=()=>askLogin('로그아웃했어요');
 S.canWrite=ADMIN&&!!KEY;route();
 if(ADMIN&&!KEY)askLogin();
-load();setInterval(()=>{if(!document.hidden)load()},ADMIN?4000:8000);
+load();setInterval(()=>{if(!document.hidden)load()},ADMIN?5000:15000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 }
 </script>

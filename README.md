@@ -6,15 +6,13 @@
 - `/admin` — 판매·예약·현황·태그. 관리자 비밀번호로 들어가요.
 
 ## 구성
-- Cloudflare Pages (정적 화면: `public/`)
-- Pages Functions (`functions/api/[[path]].js`)
-- D1 데이터베이스 (바인딩 이름 `DB`) — 표는 첫 접속 때 자동으로 만들어지고 초소요호 상품 23종이 들어가요.
-- 환경변수 `ADMIN_PASSWORD` (비밀) — 관리자 비밀번호
+- Netlify (정적 화면 `public/`, 함수 `netlify/functions/api.mjs`)
+- Netlify Blobs — 데이터 저장. 따로 만들 필요 없고, 첫 접속 때 초소요호 23종이 자동으로 들어가요.
+- 환경변수 `ADMIN_PASSWORD` — 관리자 비밀번호
 
-## Cloudflare 설정
-1. Workers & Pages → Create → Pages → 이 저장소 연결
-   - Build command: 비움 / Build output directory: `public`
-2. Storage & Databases → D1 → Create → 이름 `soyoho-market`
-3. Pages 프로젝트 → Settings → Bindings → Add → D1 database → 변수 이름 `DB`, 데이터베이스 `soyoho-market`
-4. Settings → Variables and Secrets → Add → `ADMIN_PASSWORD` (Type: Secret)
-5. Deployments → 최근 배포 → Retry deployment (설정 반영)
+## Netlify 설정
+1. app.netlify.com → GitHub로 로그인
+2. Add new project → Import an existing project → GitHub → `soyoho-market`
+3. Build 설정은 그대로(netlify.toml이 정해줌) → Deploy
+4. Project configuration → Environment variables → Add → `ADMIN_PASSWORD` (Secret 체크)
+5. Deploys → Trigger deploy → Deploy project
