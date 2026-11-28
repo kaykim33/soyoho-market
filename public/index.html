@@ -228,7 +228,7 @@ body.has-cart main{padding-bottom:90px}
   <label>실판매 단가(원)<input id="sPrice" type="number" min="0" inputmode="numeric"></label></div>
   <div class="two"><label>판매일<input id="sDate" type="date"></label><label>결제<select id="sPay"><option value="card">카드</option><option value="transfer">계좌이체</option></select></label></div>
   <label class="ck"><input type="checkbox" id="sSale">마감 세일</label>
-  <label class="ck"><input type="checkbox" id="sSvc">선생님 서비스 (무료·덤)</label>
+  <label class="ck"><input type="checkbox" id="sSvc">자판기 서비스 (무료·덤)</label>
   <div class="two"><label>기부율(%)<input id="sRate" type="number" min="0" max="100" inputmode="numeric"></label>
   <label>메모<input id="sNote" placeholder="선택"></label></div>
   <div class="calc" id="sCalc"></div>
@@ -272,14 +272,14 @@ let db=null,cur=null;
 const daySales=()=>S.sales.filter(s=>inDay(s,S.day));
 const sum=(a,f)=>a.reduce((t,x)=>t+(+f(x)||0),0);
 const itemStat=it=>{const sold=sum(S.sales.filter(s=>s.itemId===it.id),s=>s.qty);const rv=sum(S.resv.filter(r=>r.itemId===it.id&&!r.pickedUp),r=>r.qty);return{sold,rv,left:Math.max(0,(+it.stock||0)-sold-rv)}};
-const flags=s=>({pre:'<span class="flag f-resv">사전</span>',post:'<span class="flag f-resv">사후</span>'}[per(s)]||'')+(s.flags?.resv?'<span class="flag f-resv">예약</span>':'')+(s.flags?.sale?'<span class="flag f-sale">마감세일</span>':'')+(s.flags?.service?'<span class="flag f-svc">서비스</span>':'');
+const flags=s=>({pre:'<span class="flag f-resv">사전</span>',post:'<span class="flag f-resv">사후</span>'}[per(s)]||'')+(s.flags?.resv?'<span class="flag f-resv">예약</span>':'')+(s.flags?.sale?'<span class="flag f-sale">마감세일</span>':'')+(s.flags?.service?'<span class="flag f-svc">자판기 서비스</span>':'');
 const nextCode=(line,taken)=>{const set=new Set(taken.map(String));let n=line==='cho'?501:101;const end=line==='cho'?999:499;while(n<=end&&set.has(String(n)))n++;return String(n)};
 const normCode=c=>String(c??'').trim().toUpperCase();
 let Q='',qt;
 const tm=t=>new Date(t).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'});
 
 function kpis(el){const a=daySales();const disc=sum(a,s=>(+s.listPrice||0)*(+s.qty||0)-(+s.amount||0));
-  el.innerHTML=[['매출',won(sum(a,s=>s.amount))],['판매 수량',sum(a,s=>s.qty)+'점'],['기부 적립',won(sum(a,s=>s.donation)),'gv'],['세일·서비스 할인',won(disc)]]
+  el.innerHTML=[['매출',won(sum(a,s=>s.amount))],['판매 수량',sum(a,s=>s.qty)+'점'],['기부 적립',won(sum(a,s=>s.donation)),'gv'],['할인·자판기 서비스',won(disc)]]
   .map(k=>`<div class="kpi ${k[2]||''}"><span>${k[0]}</span><b>${k[1]}</b></div>`).join('')}
 
 function render(){
@@ -302,11 +302,11 @@ function render(){
   const a=[...daySales()].sort((x,y)=>y.at-x.at);
   const logT=rows=>rows.length?`<table><thead><tr><th>시간</th><th>상품</th><th class="n">수량</th><th class="n">금액</th><th class="n">기부</th><th></th></tr></thead><tbody>${rows.map(s=>`<tr><td>${dk(s.at)!==dk(Date.now())?esc(dk(s.at).replace('-','.'))+' ':''}${tm(s.at)}</td><td><span class="code">${esc(s.code||'')}</span> ${esc(s.name)} ${flags(s)}${s.pay==='transfer'?'<span class="flag f-resv">이체</span>':''}${s.note?`<div class="meta">${esc(s.note)}</div>`:''}</td><td class="n">${esc(s.qty)}</td><td class="n">${won(s.amount)}</td><td class="n">${won(s.donation)}</td><td class="n"><button class="x w" data-sdel="${esc(s.id)}">되돌리기</button></td></tr>`).join('')}</tbody></table>`:'<div class="empty">판매 기록이 없어요.</div>';
   $('#recent').innerHTML=logT(a.slice(0,6));$('#log').innerHTML=logT(a);
-  $('#byDay').innerHTML=`<table><thead><tr><th>날짜</th><th class="n">판매</th><th class="n">매출</th><th class="n">기부</th><th class="n">세일</th><th class="n">서비스</th></tr></thead><tbody>${DAYS.slice(1).map(([k,l])=>{const b=S.sales.filter(s=>inDay(s,k));return `<tr><td>${l}</td><td class="n">${sum(b,s=>s.qty)}점</td><td class="n">${won(sum(b,s=>s.amount))}</td><td class="n">${won(sum(b,s=>s.donation))}</td><td class="n">${b.filter(s=>s.flags?.sale).length}</td><td class="n">${b.filter(s=>s.flags?.service).length}</td></tr>`}).join('')}</tbody></table>`;
+  $('#byDay').innerHTML=`<table><thead><tr><th>날짜</th><th class="n">판매</th><th class="n">매출</th><th class="n">기부</th><th class="n">세일</th><th class="n">자판기 서비스</th></tr></thead><tbody>${DAYS.slice(1).map(([k,l])=>{const b=S.sales.filter(s=>inDay(s,k));return `<tr><td>${l}</td><td class="n">${sum(b,s=>s.qty)}점</td><td class="n">${won(sum(b,s=>s.amount))}</td><td class="n">${won(sum(b,s=>s.donation))}</td><td class="n">${b.filter(s=>s.flags?.sale).length}</td><td class="n">${b.filter(s=>s.flags?.service).length}</td></tr>`}).join('')}</tbody></table>`;
   const PM={cash:'현금',transfer:'계좌이체',card:'카드',etc:'미지정'};const pa=daySales();
   $('#byPay').innerHTML=`<table><thead><tr><th>결제수단</th><th class="n">건수</th><th class="n">금액</th></tr></thead><tbody>${['card','transfer','cash','etc'].map(k=>{const b=pa.filter(x=>(x.pay||'etc')===k);return b.length?`<tr><td>${PM[k]}</td><td class="n">${new Set(b.map(x=>x.order||x.id)).size}</td><td class="n">${won(sum(b,x=>x.amount))}</td></tr>`:''}).join('')||'<tr><td colspan="3">기록 없음</td></tr>'}</tbody></table>`;
   const dl=[...daySales()].filter(x=>(+x.listPrice||0)*(+x.qty||0)>(+x.amount||0)).sort((x,y)=>y.at-x.at);
-  $('#byDisc').innerHTML=dl.length?`<table><thead><tr><th>시간</th><th>상품</th><th class="n">정가</th><th class="n">받은 금액</th><th class="n">할인</th><th>사유</th></tr></thead><tbody>${dl.map(x=>{const L=(+x.listPrice||0)*x.qty,why=[x.flags?.service?'서비스':'',(+x.discItem||(x.flags?.sale&&!x.discOrder))?'가격 조정':'',+x.discOrder?'전체 할인':''].filter(Boolean).join('·')||'가격 조정';
+  $('#byDisc').innerHTML=dl.length?`<table><thead><tr><th>시간</th><th>상품</th><th class="n">정가</th><th class="n">받은 금액</th><th class="n">할인</th><th>사유</th></tr></thead><tbody>${dl.map(x=>{const L=(+x.listPrice||0)*x.qty,why=[x.flags?.service?'자판기 서비스':'',(+x.discItem||(x.flags?.sale&&!x.discOrder))?'가격 조정':'',+x.discOrder?'전체 할인':''].filter(Boolean).join('·')||'가격 조정';
     return `<tr><td>${esc(dk(x.at).replace('-','.'))} ${tm(x.at)}</td><td><span class="code">${esc(x.code||'')}</span> ${esc(x.name||'')} ×${esc(x.qty)}</td><td class="n">${won(L)}</td><td class="n">${won(x.amount)}</td><td class="n">−${won(L-(+x.amount||0))}</td><td>${esc(why)}</td></tr>`}).join('')}<tr><td colspan="4"><b>합계</b></td><td class="n"><b>−${won(sum(dl,x=>(+x.listPrice||0)*x.qty-(+x.amount||0)))}</b></td><td></td></tr></tbody></table>`:'<div class="empty">할인한 판매가 없어요.</div>';
   const bi=S.items.map(it=>{const b=a.filter(s=>s.itemId===it.id);return{it,q:sum(b,s=>s.qty),m:sum(b,s=>s.amount),g:sum(b,s=>s.donation)}}).sort((x,y)=>y.q-x.q);
   $('#byItem').innerHTML=bi.length?`<table><thead><tr><th>상품</th><th class="n">판매</th><th class="n">매출</th><th class="n">기부</th><th class="n">남음</th></tr></thead><tbody>${bi.map(r=>`<tr><td><span class="code">${esc(r.it.code||'')}</span> ${esc(r.it.name)} <span class="tag">${esc(LINES[r.it.line]?.n||'')}</span></td><td class="n">${r.q}</td><td class="n">${won(r.m)}</td><td class="n">${won(r.g)}</td><td class="n">${itemStat(r.it).left}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">상품이 없어요.</div>';
@@ -431,12 +431,12 @@ function drawCart(){CART=CART.filter(c=>S.items.some(i=>i.id===c.itemId)||!S.ite
   $('#cbSum').textContent=won(sumv);$('#cbCnt').textContent=`${n}점`;
   if($('#dPay').open)drawPay()}
 function drawPay(){const it=id=>S.items.find(i=>i.id===id)||{};
-  $('#pLines').innerHTML=CART.length?CART.map((c,k)=>{const i=it(c.itemId);return `<div class="pl"><div class="nm2"><span class="code">${esc(i.code||'')}</span> ${esc(i.name||'')}${c.price<+i.price&&!c.svc?' <span class="flag f-sale">세일</span>':''}${c.svc?' <span class="flag f-svc">서비스</span>':''}</div><div class="amt">${won(lineAmt(c))}</div>
+  $('#pLines').innerHTML=CART.length?CART.map((c,k)=>{const i=it(c.itemId);return `<div class="pl"><div class="nm2"><span class="code">${esc(i.code||'')}</span> ${esc(i.name||'')}${c.price<+i.price&&!c.svc?' <span class="flag f-sale">세일</span>':''}${c.svc?' <span class="flag f-svc">자판기 서비스</span>':''}</div><div class="amt">${won(lineAmt(c))}</div>
     <div class="ctl"><span class="q"><button type="button" data-dq="${k}" data-d="-1" aria-label="빼기">−</button><b>${c.qty}</b><button type="button" data-dq="${k}" data-d="1" aria-label="더하기">+</button></span>
-    <input type="number" inputmode="numeric" min="0" value="${c.price}" data-pp="${k}" aria-label="단가"><label class="ck"><input type="checkbox" data-sv="${k}" ${c.svc?'checked':''}>서비스</label></div></div>`}).join(''):'<div class="empty">담은 상품이 없어요</div>';
+    <input type="number" inputmode="numeric" min="0" value="${c.price}" data-pp="${k}" aria-label="단가"><label class="ck"><input type="checkbox" data-sv="${k}" ${c.svc?'checked':''}>자판기 서비스</label></div></div>`}).join(''):'<div class="empty">담은 상품이 없어요</div>';
   const{G,D,sh}=alloc(CART);const tot=G-D;$('#pTotal').textContent=won(tot);
   const L=CART.reduce((t,c)=>t+c.qty*(+it(c.itemId).price||0),0);
-  $('#pSub').innerHTML=(L!==G?`<div><span>정가 합계</span><span>${won(L)}</span></div><div><span>상품별 할인·서비스</span><span>−${won(L-G)}</span></div>`:'')+(D?`<div><span>전체 할인${DT==='pct'?' ('+esc(+$('#pDisc').value||0)+'%)':''}</span><span>−${won(D)}</span></div>`:'');
+  $('#pSub').innerHTML=(L!==G?`<div><span>정가 합계</span><span>${won(L)}</span></div><div><span>상품별 할인·자판기 서비스</span><span>−${won(L-G)}</span></div>`:'')+(D?`<div><span>전체 할인${DT==='pct'?' ('+esc(+$('#pDisc').value||0)+'%)':''}</span><span>−${won(D)}</span></div>`:'');
   document.querySelectorAll('#pDiscT .chip').forEach(b=>b.classList.toggle('on',b.dataset.t===DT));
   document.querySelectorAll('#pMethod .chip').forEach(b=>b.classList.toggle('on',b.dataset.m===PAY));
   const g=CART.reduce((t,c,k)=>{const i=it(c.itemId);return t+Math.round((lineAmt(c)-sh[k])*(+i.rate||0)/100)},0);$('#pGive').innerHTML=`이번 계산 기부 <b>${won(g)}</b>`;
