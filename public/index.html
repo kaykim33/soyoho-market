@@ -239,8 +239,8 @@ body.has-cart main{padding-bottom:90px}
 
 <dialog id="dQuick"><form id="fQuick">
   <h2 style="margin:0">빠른 입력</h2>
-  <p class="meta" style="margin:0">한 줄에 하나씩: <b>라인 품명 가격 수량</b> · 기부율은 소요호 10%, 초소요호 100% (다르면 끝에 50% 처럼)</p>
-  <textarea id="qText" rows="6" placeholder="소요호 백자 찻잔 15000 3&#10;초소요호 워리스톤(별) 4,000원 2개&#10;소요호 달항아리 소 120000 1 20%"></textarea>
+  <p class="meta" style="margin:0">한 줄에 하나씩: <b>품명 가격 수량</b> → 소요호(기부 10%)<br>초소요호는 앞에 <b>초소요호</b>를 붙여요(기부 100%) · 기부율이 다르면 끝에 50% 처럼</p>
+  <textarea id="qText" rows="6" placeholder="백자 찻잔 15000 3&#10;초소요호 워리스톤(별) 4,000원 2개&#10;달항아리 소 120000 1 20%"></textarea>
   <div id="qPrev"></div>
   <div class="btns"><button type="button" class="g" data-close>닫기</button><button class="p" id="qOk">등록</button></div>
 </form></dialog>
@@ -387,9 +387,9 @@ $('#addItem').onclick=()=>openItem();
 // 빠른 입력: "라인 품명 가격 수량 [기부율%]"
 function parseQuick(text){const taken=S.items.map(i=>String(i.code||''));const out=[];
   for(const raw of text.split(/\n+/)){const line=raw.trim();if(!line)continue;
-    const m=line.match(/^(초소요호|초|소요호|소)\s*[\/,·]?\s*(.+?)\s*[\/,·]?\s*(\d[\d,]*)\s*원?\s*[\/,·]?\s*(\d+)\s*(?:개|점|ea)?\s*(?:[\/,·]?\s*(\d{1,3})\s*%)?$/i);
+    const m=line.match(/^(?:(초소요호|소요호)(?:\s+|\s*[\/,·]\s*))?(.+?)\s*[\/,·]?\s*(\d[\d,]*)\s*원?\s*[\/,·]?\s*(\d+)\s*(?:개|점|ea)?\s*(?:[\/,·]?\s*(\d{1,3})\s*%)?$/i);
     if(!m){out.push({raw:line,bad:'형식을 못 읽었어요'});continue}
-    const ln=m[1].startsWith('초')?'cho':'so',name=m[2].replace(/[\/,·]+$/,'').trim(),price=+m[3].replace(/,/g,''),stock=+m[4],rate=m[5]!==undefined?Math.min(100,+m[5]):LINES[ln].rate;
+    const ln=m[1]==='초소요호'?'cho':'so',name=m[2].replace(/[\/,·]+$/,'').trim(),price=+m[3].replace(/,/g,''),stock=+m[4],rate=m[5]!==undefined?Math.min(100,+m[5]):LINES[ln].rate;
     const ex=S.items.find(i=>i.name===name&&i.line===ln);
     let code=ex?.code;if(!code){code=nextCode(ln,taken);taken.push(code)}
     out.push({raw:line,ex,d:{code:String(code),name,line:ln,price,stock,rate}})}
