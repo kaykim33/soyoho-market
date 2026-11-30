@@ -197,7 +197,7 @@ body.has-cart main{padding-bottom:90px}
       <div class="sub">소요호 마켓 기부 적립</div>
       <div class="big" id="gTotal">0원</div>
       <div id="gGoal" class="sub"></div>
-      <p>소요호 작품은 판매금의 10%, 초소요호 작품은 대부분 판매금 전액을 모아 마켓이 끝난 뒤 한국소아암재단에 전달합니다.</p>
+      <p>소요호 작품은 판매금의 20%, 초소요호 작품은 대부분 판매금 전액을 모아 마켓이 끝난 뒤 한국소아암재단에 전달합니다.</p>
       <h3>라인별</h3><div class="hbar" id="gLines"></div>
       <h3>날짜별</h3><div class="hbar" id="gDays"></div>
       <div class="row w" id="goalRow" style="margin-top:20px;justify-content:start"><label style="flex:1;max-width:240px">기부 목표(원) — 비우면 전량 판매 기준<input id="goal" type="number" inputmode="numeric" min="0" step="10000"></label><button class="g" id="saveGoal" style="align-self:end">저장</button></div>
@@ -239,7 +239,7 @@ body.has-cart main{padding-bottom:90px}
 
 <dialog id="dQuick"><form id="fQuick">
   <h2 style="margin:0">빠른 입력</h2>
-  <p class="meta" style="margin:0">한 줄에 하나씩: <b>품명 가격 수량</b> → 소요호(기부 10%)<br>초소요호는 앞에 <b>초소요호</b>를 붙여요(기부 100%) · 기부율이 다르면 끝에 50% 처럼</p>
+  <p class="meta" style="margin:0">한 줄에 하나씩: <b>품명 가격 수량</b> → 소요호(기부 20%)<br>초소요호는 앞에 <b>초소요호</b>를 붙여요(기부 100%) · 기부율이 다르면 끝에 50% 처럼</p>
   <textarea id="qText" rows="6" placeholder="백자 찻잔 15000 3&#10;초소요호 워리스톤(별) 4,000원 2개&#10;달항아리 소 120000 1 20%"></textarea>
   <div id="qPrev"></div>
   <div class="btns"><button type="button" class="g" data-close>닫기</button><button class="p" id="qOk">등록</button></div>
@@ -273,7 +273,7 @@ const T0=new Date(2026,11,4).getTime(),T1=new Date(2026,11,7).getTime();
 const per=s=>s.at<T0?'pre':s.at>=T1?'post':dk(s.at);
 const inDay=(s,k)=>k==='all'||per(s)===k;
 const ymd=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
-const LINES={so:{n:'소요호',rate:10},cho:{n:'초소요호',rate:100}};
+const LINES={so:{n:'소요호',rate:20},cho:{n:'초소요호',rate:100}};
 const dk=t=>{const d=new Date(t);return String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const S={items:[],sales:[],resv:[],cfg:{},day:per({at:Date.now()}),canWrite:true,loaded:0};
 let db=null,cur=null;
@@ -369,7 +369,7 @@ $('#fSale').onsubmit=e=>{e.preventDefault();const q=Math.max(1,+$('#sQty').value
     if(rid)await db.doc('reservations/'+rid).update({pickedUp:true,pickedAt:now})})};
 
 // item dialog
-function openItem(id){cur=S.items.find(i=>i.id===id)||null;$('#iCode').value=cur?.code||'';$('#iName').value=cur?.name||'';$('#iLine').value=cur?.line||'so';$('#iRate').value=cur?.rate??10;$('#iPrice').value=cur?.price||'';$('#iStock').value=cur?.stock??'';$('#iDel').hidden=!cur;$('#dItem').showModal()}
+function openItem(id){cur=S.items.find(i=>i.id===id)||null;$('#iCode').value=cur?.code||'';$('#iName').value=cur?.name||'';$('#iLine').value=cur?.line||'so';$('#iRate').value=cur?.rate??LINES.so.rate;$('#iPrice').value=cur?.price||'';$('#iStock').value=cur?.stock??'';$('#iDel').hidden=!cur;$('#dItem').showModal()}
 $('#iLine').onchange=()=>$('#iRate').value=LINES[$('#iLine').value].rate;
 $('#fItem').onsubmit=e=>{e.preventDefault();const others=S.items.filter(i=>i.id!==cur?.id).map(i=>i.code);let code=normCode($('#iCode').value)||nextCode($('#iLine').value,others);
   if(others.includes(code)){status('품번 '+code+'은 이미 있어요');return}
