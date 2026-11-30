@@ -129,6 +129,8 @@ body.has-cart main{padding-bottom:90px}
 .pay{display:flex;gap:6px;flex-wrap:wrap}
 .tot{display:flex;justify-content:space-between;align-items:baseline;font-size:18px}.tot b{font-size:28px;color:var(--blue)}
 .chg{display:grid;align-content:end;justify-items:end}.chg b{font-size:24px;white-space:nowrap}
+#dQuick{width:min(560px,96vw)}#dQuick form{max-height:88vh;overflow:auto}textarea{font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);width:100%;resize:vertical}
+.qbad td{color:var(--red)}
 #dPay{width:min(520px,96vw)}.dsc{display:flex;gap:8px;align-items:end}.dsc label{flex:1}.sumrow{font-size:14px;color:var(--mute);display:grid;gap:2px}.sumrow div{display:flex;justify-content:space-between}#dPay form{max-height:88vh;overflow:auto}
 #v-give h3{font:700 15px "Noto Sans KR";color:#ffd6dc;margin:22px 0 0}
 @media(prefers-reduced-motion:no-preference){body[data-view=give]{animation:snow 40s linear infinite}@keyframes snow{to{background-position:0 1200px}}}
@@ -150,7 +152,7 @@ body.has-cart main{padding-bottom:90px}
     <div class="legend"><span><i class="d s"></i>판매</span><span><i class="d r"></i>예약</span><span><i class="d"></i>남음</span>
     <a class="g" href="/soyoho-market-template.xlsx" download="소요호마켓_상품등록양식.xlsx">양식 받기</a><button class="g w" id="expBtn">목록 내보내기</button>
     <button class="g w" id="impBtn">엑셀로 불러오기</button><input type="file" id="impFile" accept=".xlsx,.xls,.csv" hidden>
-    <button class="g w" id="addItem">+ 상품 추가</button></div></div>
+    <button class="g w" id="addItem">+ 상품 추가</button><button class="p w" id="addQuick" style="flex:none">+ 빠른 입력</button></div></div>
   <div class="qrow"><input id="q" type="search" inputmode="numeric" placeholder="품번 3자리 / 바코드 스캔" aria-label="품번 또는 상품명 검색" enterkeyhint="go"><button class="g" id="qMode" type="button" style="flex:none" aria-label="키보드 전환">가</button><span class="meta">품번 3자리를 치거나 스캐너로 찍으면 판매창이 바로 열려요</span></div>
   <div class="grid" id="items"></div>
   <div class="bar"><h2>예약</h2><button class="g w" id="addResv">+ 예약 등록</button></div>
@@ -235,6 +237,13 @@ body.has-cart main{padding-bottom:90px}
   <div class="btns"><button type="button" class="g" data-close>취소</button><button class="p" id="sOk">판매 기록</button></div>
 </form></dialog>
 
+<dialog id="dQuick"><form id="fQuick">
+  <h2 style="margin:0">빠른 입력</h2>
+  <p class="meta" style="margin:0">한 줄에 하나씩: <b>라인 품명 가격 수량</b> · 기부율은 소요호 10%, 초소요호 100% (다르면 끝에 50% 처럼)</p>
+  <textarea id="qText" rows="6" placeholder="소요호 백자 찻잔 15000 3&#10;초소요호 워리스톤(별) 4,000원 2개&#10;소요호 달항아리 소 120000 1 20%"></textarea>
+  <div id="qPrev"></div>
+  <div class="btns"><button type="button" class="g" data-close>닫기</button><button class="p" id="qOk">등록</button></div>
+</form></dialog>
 <dialog id="dItem"><form method="dialog" id="fItem">
   <h2 style="margin:0">상품</h2>
   <div class="two"><label>품번<input id="iCode" inputmode="numeric" placeholder="비우면 자동"></label><label>상품명<input id="iName" required></label></div>
@@ -323,7 +332,7 @@ function render(){
   const dv=DAYS.slice(1).map(([k,l])=>({l,v:sum(S.sales.filter(s=>inDay(s,k)),s=>s.donation)}));const mx2=Math.max(1,...dv.map(x=>x.v));
   $('#gDays').innerHTML=dv.map(x=>`<div class="hb"><span>${x.l}</span><span class="t"><i style="width:${x.v/mx2*100}%;opacity:.55"></i></span><b>${won(x.v)}</b></div>`).join('');
   if(document.activeElement!==$('#goal'))$('#goal').value=goal||'';
-  document.querySelectorAll('.w').forEach(e=>{if(!S.canWrite)e.disabled=true});
+  document.querySelectorAll('.w').forEach(e=>{if(!S.canWrite)e.disabled=true;else if(!e.closest('#items,#resv,#recent,#log'))e.disabled=false});
   if(!$('#v-tags').hidden)renderTags();
   drawCart();
   $('#goalRow').hidden=!S.canWrite;
@@ -374,7 +383,27 @@ function openResv(id){$('#rItem').innerHTML=S.items.filter(i=>itemStat(i).left>0
 $('#fResv').onsubmit=e=>{e.preventDefault();const d={itemId:$('#rItem').value,who:$('#rWho').value.trim(),qty:Math.max(1,+$('#rQty').value||1),paid:$('#rPaid').checked,note:$('#rNote').value.trim(),pickedUp:false,at:Date.now()};$('#dResv').close();if(d.itemId)w(()=>db.collection('reservations').add(d))};
 
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
-$('#addItem').onclick=()=>openItem();$('#addResv').onclick=()=>openResv();
+$('#addItem').onclick=()=>openItem();
+// 빠른 입력: "라인 품명 가격 수량 [기부율%]"
+function parseQuick(text){const taken=S.items.map(i=>String(i.code||''));const out=[];
+  for(const raw of text.split(/\n+/)){const line=raw.trim();if(!line)continue;
+    const m=line.match(/^(초소요호|초|소요호|소)\s*[\/,·]?\s*(.+?)\s*[\/,·]?\s*(\d[\d,]*)\s*원?\s*[\/,·]?\s*(\d+)\s*(?:개|점|ea)?\s*(?:[\/,·]?\s*(\d{1,3})\s*%)?$/i);
+    if(!m){out.push({raw:line,bad:'형식을 못 읽었어요'});continue}
+    const ln=m[1].startsWith('초')?'cho':'so',name=m[2].replace(/[\/,·]+$/,'').trim(),price=+m[3].replace(/,/g,''),stock=+m[4],rate=m[5]!==undefined?Math.min(100,+m[5]):LINES[ln].rate;
+    const ex=S.items.find(i=>i.name===name&&i.line===ln);
+    let code=ex?.code;if(!code){code=nextCode(ln,taken);taken.push(code)}
+    out.push({raw:line,ex,d:{code:String(code),name,line:ln,price,stock,rate}})}
+  return out}
+function drawQuick(){const rows=parseQuick($('#qText').value);
+  $('#qPrev').innerHTML=rows.length?`<table><thead><tr><th>품번</th><th>품명</th><th class="n">가격</th><th class="n">수량</th><th class="n">기부</th><th></th></tr></thead><tbody>${rows.map(r=>r.bad?`<tr class="qbad"><td colspan="6">${esc(r.raw)} — ${r.bad}</td></tr>`:`<tr><td class="code">${esc(r.d.code)}</td><td>${esc(r.d.name)} <span class="tag">${LINES[r.d.line].n}</span></td><td class="n">${won(r.d.price)}</td><td class="n">${r.d.stock}</td><td class="n">${r.d.rate}%</td><td>${r.ex?'수정':'새로'}</td></tr>`).join('')}</tbody></table>`:'';
+  const ok=rows.filter(r=>!r.bad).length;$('#qOk').disabled=!ok;$('#qOk').textContent=ok?`${ok}개 등록`:'등록'}
+$('#qText').oninput=drawQuick;
+$('#addQuick').onclick=()=>{$('#qText').value='';drawQuick();$('#dQuick').showModal();$('#qText').focus()};
+$('#fQuick').onsubmit=e=>{e.preventDefault();const rows=parseQuick($('#qText').value).filter(r=>!r.bad);if(!rows.length)return;
+  const bad=parseQuick($('#qText').value).filter(r=>r.bad).map(r=>r.raw);
+  $('#dQuick').close();
+  w(async()=>{let n=0,u=0;for(const r of rows){if(r.ex){await api('PUT','items/'+encodeURIComponent(r.ex.id),r.d);u++}else{await api('POST','items',r.d);n++}}
+    await load();status(`빠른 입력: 새 상품 ${n}개, 수정 ${u}개${bad.length?` · 못 읽은 줄 ${bad.length}개`:''}`)})};$('#addResv').onclick=()=>openResv();
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const ds=t.dataset;
   if(ds.day){S.day=ds.day;render()}
   else if(ds.sell)pick(ds.sell);else if(ds.resv)openResv(ds.resv);else if(ds.edit)openItem(ds.edit);
