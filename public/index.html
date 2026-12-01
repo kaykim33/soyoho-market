@@ -132,6 +132,14 @@ body.has-cart main{padding-bottom:90px}
 #dQuick{width:min(560px,96vw)}#dQuick form{max-height:88vh;overflow:auto}textarea{font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);width:100%;resize:vertical}
 .qbad td{color:var(--red)}
 #dPay{width:min(520px,96vw)}.dsc{display:flex;gap:8px;align-items:end}.dsc label{flex:1}.sumrow{font-size:14px;color:var(--mute);display:grid;gap:2px}.sumrow div{display:flex;justify-content:space-between}#dPay form{max-height:88vh;overflow:auto}
+#scanOv{position:fixed;inset:0;z-index:20;background:#0b1430;color:#fff;display:flex;flex-direction:column}
+.sv-top{padding:calc(12px + env(safe-area-inset-top)) 16px 8px;display:grid;gap:2px}.sv-top .meta{color:#cdd8ff}
+#reader{flex:1;min-height:0;overflow:hidden;position:relative;background:#000}#reader video{width:100%!important;height:100%!important;object-fit:cover}
+.sv-last{padding:8px 16px;min-height:76px;display:grid;gap:4px;font-size:15px}.sv-last div{display:flex;justify-content:space-between;gap:8px}.sv-last .new{animation:pop .5s}
+@keyframes pop{from{background:#ff4d6355}to{background:transparent}}
+.sv-bot{display:flex;gap:10px;align-items:center;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:#16338f}.sv-bot>div{flex:1}.sv-bot b{font-size:22px;margin-right:8px}
+.sv-bot button.p{background:#fff;color:#16338f;border-color:#fff;flex:none}.sv-bot button.g{color:#fff;border-color:#ffffff80}
+#scanOv.flash #reader{outline:6px solid #4ade80;outline-offset:-6px}
 #v-give h3{font:700 15px "Noto Sans KR";color:#ffd6dc;margin:22px 0 0}
 @media(prefers-reduced-motion:no-preference){body[data-view=give]{animation:snow 40s linear infinite}@keyframes snow{to{background-position:0 1200px}}}
 </style>
@@ -154,7 +162,7 @@ body.has-cart main{padding-bottom:90px}
     <a class="g" href="/soyoho-market-template.xlsx" download="소요호마켓_상품등록양식.xlsx">양식 받기</a><button class="g w" id="expBtn">목록 내보내기</button>
     <button class="g w" id="impBtn">엑셀로 불러오기</button><input type="file" id="impFile" accept=".xlsx,.xls,.csv" hidden>
     <button class="g w" id="addItem">+ 상품 추가</button><button class="p w" id="addQuick" style="flex:none">+ 빠른 입력</button></div></div>
-  <div class="qrow"><input id="q" type="search" inputmode="numeric" placeholder="품번 3자리 / 바코드 스캔" aria-label="품번 또는 상품명 검색" enterkeyhint="go"><button class="g" id="qMode" type="button" style="flex:none" aria-label="키보드 전환">가</button><span class="meta">품번 3자리를 치거나 스캐너로 찍으면 판매창이 바로 열려요</span></div>
+  <div class="qrow"><input id="q" type="search" inputmode="numeric" placeholder="품번 3자리 / 바코드 스캔" aria-label="품번 또는 상품명 검색" enterkeyhint="go"><button class="g" id="qMode" type="button" style="flex:none" aria-label="키보드 전환">가</button><button class="p" id="camBtn" type="button" style="flex:none">📷 스캔</button><span class="meta">품번 3자리를 치거나 스캐너로 찍으면 판매창이 바로 열려요</span></div>
   <div class="grid" id="items"></div>
   <div class="bar"><h2>예약</h2><button class="g w" id="addResv">+ 예약 등록</button></div>
   <div id="resv"></div>
@@ -215,6 +223,12 @@ body.has-cart main{padding-bottom:90px}
   <div class="calc" id="lMsg"></div>
   <div class="btns"><a class="g" href="/" style="display:inline-flex;align-items:center;padding:0 16px;border-radius:999px;border:1px solid var(--blue);color:var(--blue);text-decoration:none;font-weight:700">기부 현황 보기</a><button class="p">들어가기</button></div>
 </form></dialog>
+<div id="scanOv" hidden>
+  <div class="sv-top"><b>카메라 스캔</b><span class="meta" id="svMsg">태그 바코드를 네모 안에 비춰 주세요</span><span class="meta" style="color:#9fb4ff;font-size:13px">같은 상품을 하나 더 담으려면 카메라를 잠깐 뗐다가 다시 비춰요</span></div>
+  <div id="reader"></div>
+  <div class="sv-last" id="svLast"></div>
+  <div class="sv-bot"><div><b id="svSum">0원</b><span id="svCnt"></span></div><button class="g" type="button" id="svClose">닫기</button><button class="p" type="button" id="svPay">계산하기</button></div>
+</div>
 <div id="cartBar" hidden><div><b id="cbSum">0원</b><span class="meta" id="cbCnt"></span></div><button class="g" id="cbClear" type="button">비우기</button><button class="p" id="cbPay" type="button">계산하기</button></div>
 <dialog id="dPay"><form id="fPay">
   <h2 style="margin:0">계산</h2>
@@ -474,6 +488,26 @@ $('#tPdf').onclick=async()=>{const list=tagList();if(!list.length||!jbOk)return;
     list.forEach((i,k)=>{if(k&&k%per===0)doc.addPage();const n=k%per,cx=x0+(n%z.cols)*(z.w+z.gx),cy=m+Math.floor(n/z.cols)*(z.h+z.gy);doc.addImage(img(i),'PNG',cx,cy,z.w,z.h,undefined,'FAST');doc.rect(cx,cy,z.w,z.h)})}
   doc.save(`소요호마켓_태그_${z.w}x${z.h}${z.roll?'_라벨프린터':'_A4'}.pdf`);status(`PDF를 받았어요 · ${list.length}장 · 인쇄할 때 배율 100%(실제 크기)`)};
 // ── 장바구니 · 계산 ──
+// 카메라 스캔 (폰): 연속으로 찍어 장바구니에 담기
+const loadQR=()=>window.Html5Qrcode?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)});
+let QR=null,lastCode='',lastAt=0,AC=null;
+function beep(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=1500;g.gain.value=.08;o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+.08)}catch{};try{navigator.vibrate&&navigator.vibrate(40)}catch{}}
+function onScan(txt){const c=normCode(txt);const now=Date.now();const seen=c===lastCode&&now-lastAt<1200;lastAt=now;if(seen)return;lastCode=c;
+  const it=S.items.find(i=>String(i.code)===c);if(!it){$('#svMsg').textContent=`품번 ${c}을 찾지 못했어요`;return}
+  const before=cartQty(it.id);pick(it.id);
+  if(cartQty(it.id)>before){beep();$('#scanOv').classList.add('flash');setTimeout(()=>$('#scanOv').classList.remove('flash'),250);$('#svMsg').textContent=`${c} ${it.name} 담음`;drawScan(it.id)}
+  else $('#svMsg').textContent=`${c} ${it.name}: 남은 수량이 없어요`}
+function drawScan(hi){const n=CART.reduce((t,c)=>t+c.qty,0);$('#svSum').textContent=won(CART.reduce((t,c)=>t+lineAmt(c),0));$('#svCnt').textContent=`${n}점`;
+  $('#svLast').innerHTML=CART.slice(-3).reverse().map(c=>{const i=S.items.find(x=>x.id===c.itemId)||{};return `<div class="${c.itemId===hi?'new':''}"><span><span class="code" style="color:#9fb4ff">${esc(i.code||'')}</span> ${esc(i.name||'')} ×${c.qty}</span><b style="font-size:15px">${won(lineAmt(c))}</b></div>`}).join('')||'<div class="meta" style="color:#cdd8ff">아직 담은 상품이 없어요</div>'}
+async function openScan(){$('#scanOv').hidden=false;drawScan();$('#svMsg').textContent='카메라 준비 중…';
+  try{await loadQR()}catch{$('#svMsg').textContent='스캔 도구를 불러오지 못했어요';return}
+  try{QR=new Html5Qrcode('reader',{formatsToSupport:[Html5QrcodeSupportedFormats.CODE_128],experimentalFeatures:{useBarCodeDetectorIfSupported:true},verbose:false});
+    await QR.start({facingMode:'environment'},{fps:12,qrbox:(w,h)=>({width:Math.floor(w*.85),height:Math.max(60,Math.floor(Math.min(w,h)*.32))})},onScan,()=>{});
+    $('#svMsg').textContent='태그 바코드를 네모 안에 비춰 주세요'}
+  catch(e){$('#svMsg').textContent='카메라를 열 수 없어요 — 브라우저 카메라 권한을 허용해 주세요'}}
+async function closeScan(){try{if(QR){await QR.stop();QR.clear()}}catch{};QR=null;$('#scanOv').hidden=true;drawCart()}
+$('#camBtn').onclick=openScan;$('#svClose').onclick=closeScan;
+$('#svPay').onclick=async()=>{await closeScan();if(CART.length)$('#cbPay').click()};
 let CART=[];try{CART=JSON.parse(localStorage.getItem('soyohoCart')||'[]')}catch{}
 let PAY='card',DT='won';
 const saveCart=()=>{try{localStorage.setItem('soyohoCart',JSON.stringify(CART))}catch{};drawCart()};
