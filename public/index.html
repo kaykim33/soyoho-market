@@ -131,7 +131,16 @@ body.has-cart main{padding-bottom:160px}
 .chg{display:grid;align-content:end;justify-items:end}.chg b{font-size:24px;white-space:nowrap}
 #dQuick{width:min(560px,96vw)}#dQuick form{max-height:88vh;overflow:auto}textarea{font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);width:100%;resize:vertical}
 .qbad td{color:var(--red)}
-#dPay{width:min(520px,96vw)}.dsc{display:flex;gap:8px;align-items:end}.dsc label{flex:1}.sumrow{font-size:14px;color:var(--mute);display:grid;gap:2px}.sumrow div{display:flex;justify-content:space-between}#dPay form{max-height:88vh;overflow:auto}
+.pos{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:760px){.pos{grid-template-columns:1fr}}
+.pos-in{display:flex;gap:8px;margin-bottom:8px}.pos-in input{font-size:22px;min-height:56px;font-weight:700;letter-spacing:.05em}.pos-in button{flex:none;min-height:56px}
+.pos-r{position:sticky;top:12px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;display:grid;gap:12px;box-shadow:0 14px 30px -24px #16338f}
+#pOk{min-height:58px;font-size:18px;width:100%}
+#posBar{position:fixed;left:max(2vw,8px);right:max(2vw,8px);bottom:calc(64px + env(safe-area-inset-bottom));z-index:5;display:none;gap:10px;align-items:center;padding:10px 12px 10px 16px;border-radius:18px;background:#16338f;color:#fff;box-shadow:0 -10px 30px -12px #0006}
+#posBar>div{flex:1;display:grid}#posBar .meta{color:#cdd8ff;font-size:12px}#posBar b{font-size:24px;line-height:1.1}#posBar button{background:#fff;color:#16338f;border-color:#fff;flex:none;min-height:48px}
+@media(max-width:760px){body[data-view=pos] #posBar:not([hidden]){display:flex}body[data-view=pos] main{padding-bottom:150px}
+ body[data-view=pos] .kicker,body[data-view=pos] header .sub{display:none}body[data-view=pos] header h1{font-size:24px}body[data-view=pos] header .band{padding-top:12px;padding-bottom:8px}}
+.dsc{display:flex;gap:8px;align-items:end}.dsc label{flex:1}.sumrow{font-size:14px;color:var(--mute);display:grid;gap:2px}.sumrow div{display:flex;justify-content:space-between}#dPay form{max-height:88vh;overflow:auto}
 #scanOv{position:fixed;inset:0;z-index:20;background:#0b1430;color:#fff;display:flex;flex-direction:column}
 .sv-top{padding:calc(12px + env(safe-area-inset-top)) 16px 8px;display:grid;gap:2px}.sv-top .meta{color:#cdd8ff}
 #reader{flex:1;min-height:0;overflow:hidden;position:relative;background:#000}#reader video{width:100%!important;height:100%!important;object-fit:cover}
@@ -148,13 +157,31 @@ body.has-cart main{padding-bottom:160px}
 <header><div class="band">
   <div class="top">
     <div><div class="kicker"><i></i>Christmas Market · 소요호 × 수평적관계</div><h1>SOYOHO MARKET</h1><div class="sub">12.4(금)–12.6(일) · 삼덕점 <span id="st" class="status"></span></div></div>
-    <nav><a href="#" id="t-sell">판매</a><a href="#board" id="t-board">현황</a><a href="#give" id="t-give">기부 현황</a><a href="#tags" id="t-tags">태그</a><button id="logout" class="x" style="color:#cdd8ff">로그아웃</button></nav>
+    <nav><a href="#" id="t-pos">계산</a><a href="#stock" id="t-sell">상품</a><a href="#board" id="t-board">현황</a><a href="#give" id="t-give">기부 현황</a><a href="#tags" id="t-tags">태그</a><button id="logout" class="x" style="color:#cdd8ff">로그아웃</button></nav>
   </div>
   <div class="days" id="days"></div>
 </div></header>
 
 <main>
-<section class="band" id="v-sell">
+<section class="band" id="v-pos" hidden>
+  <div class="pos">
+    <div class="pos-l">
+      <div class="pos-in"><input id="pq" type="search" inputmode="numeric" enterkeyhint="go" placeholder="품번 3자리 · 바코드" aria-label="품번 입력"><button class="p" type="button" id="pCam">📷 스캔</button></div>
+      <div id="pLines"></div>
+      <div class="row" style="justify-content:flex-end"><button type="button" class="x" id="pClear">전체 비우기</button></div>
+    </div>
+    <form id="fPay" class="pos-r">
+      <div class="pay" id="pMethod"><button type="button" data-m="card" class="chip on">카드</button><button type="button" data-m="transfer" class="chip">계좌이체</button></div>
+      <div class="dsc"><label>전체 할인<input id="pDisc" type="number" inputmode="numeric" min="0" placeholder="0"></label><div class="pay" id="pDiscT"><button type="button" data-t="won" class="chip on">원</button><button type="button" data-t="pct" class="chip">%</button></div></div>
+      <button type="button" class="chip" id="pCafe" style="justify-self:start">☕ 카페 이용 고객 +5% 할인</button>
+      <div class="sumrow" id="pSub"></div>
+      <div class="tot"><span>합계</span><b id="pTotal">0원</b></div>
+      <div class="calc" id="pGive"></div>
+      <button class="p" id="pOk">결제 완료</button>
+    </form>
+  </div>
+</section>
+<section class="band" id="v-sell" hidden>
   <div class="kpis" id="k1"></div>
   <div class="kpis inv" id="inv1" style="margin-top:10px"></div>
   <div class="bar"><h2>상품</h2>
@@ -162,7 +189,7 @@ body.has-cart main{padding-bottom:160px}
     <a class="g" href="/soyoho-market-template.xlsx" download="소요호마켓_상품등록양식.xlsx">양식 받기</a><button class="g w" id="expBtn">목록 내보내기</button>
     <button class="g w" id="impBtn">엑셀로 불러오기</button><input type="file" id="impFile" accept=".xlsx,.xls,.csv" hidden>
     <button class="g w" id="addItem">+ 상품 추가</button><button class="p w" id="addQuick" style="flex:none">+ 빠른 입력</button></div></div>
-  <div class="qrow"><input id="q" type="search" inputmode="numeric" placeholder="품번 3자리 / 바코드 스캔" aria-label="품번 또는 상품명 검색" enterkeyhint="go"><button class="g" id="qMode" type="button" style="flex:none" aria-label="키보드 전환">가</button><button class="p" id="camBtn" type="button" style="flex:none">📷 스캔</button><span class="meta">품번 3자리를 치거나 스캐너로 찍으면 판매창이 바로 열려요</span></div>
+  <div class="qrow"><input id="q" type="search" inputmode="numeric" placeholder="품번 3자리 / 바코드 스캔" aria-label="품번 또는 상품명 검색" enterkeyhint="go"><button class="g" id="qMode" type="button" style="flex:none" aria-label="키보드 전환">가</button><span class="meta">품번 3자리를 치거나 스캐너로 찍으면 판매창이 바로 열려요</span></div>
   <div class="grid" id="items"></div>
   <div class="bar"><h2>예약</h2><button class="g w" id="addResv">+ 예약 등록</button></div>
   <div id="resv"></div>
@@ -229,18 +256,9 @@ body.has-cart main{padding-bottom:160px}
   <div class="sv-last" id="svLast"></div>
   <div class="sv-bot"><div><b id="svSum">0원</b><span id="svCnt"></span></div><button class="g" type="button" id="svClose">닫기</button><button class="p" type="button" id="svPay">계산하기</button></div>
 </div>
+<div id="posBar" hidden><div><span class="meta">합계</span><b id="pbTotal">0원</b></div><button class="p" type="button" id="pbOk">결제 완료</button></div>
 <div id="cartBar" hidden><div><b id="cbSum">0원</b><span class="meta" id="cbCnt"></span></div><button class="g" id="cbClear" type="button">비우기</button><button class="p" id="cbPay" type="button">계산하기</button></div>
-<dialog id="dPay"><form id="fPay">
-  <h2 style="margin:0">계산</h2>
-  <div id="pLines"></div>
-  <div class="pay" id="pMethod"><button type="button" data-m="card" class="chip on">카드</button><button type="button" data-m="transfer" class="chip">계좌이체</button></div>
-  <div class="dsc"><label>전체 할인<input id="pDisc" type="number" inputmode="numeric" min="0" placeholder="0"></label><div class="pay" id="pDiscT"><button type="button" data-t="won" class="chip on">원</button><button type="button" data-t="pct" class="chip">%</button></div></div>
-  <button type="button" class="chip" id="pCafe" style="justify-self:start">☕ 카페 이용 고객 +5% 할인</button>
-  <div class="sumrow" id="pSub"></div>
-  <div class="tot"><span>합계</span><b id="pTotal">0원</b></div>
-  <div class="calc" id="pGive"></div>
-  <div class="btns"><button type="button" class="g" data-close>닫기</button><button class="p" id="pOk">결제 완료</button></div>
-</form></dialog>
+
 <dialog id="dSale"><form method="dialog" id="fSale">
   <h2 style="margin:0" id="sTitle">판매</h2>
   <label id="sResvL">예약 수령<select id="sResv"></select></label>
@@ -366,9 +384,9 @@ function render(){
   $('#goalRow').hidden=!S.canWrite;
 }
 
-function route(){const h=location.hash.slice(1);let v=['board','give','tags'].includes(h)?h:'sell';if(!S.canWrite)v='give';$('nav').hidden=!S.canWrite;
-  for(const k of['sell','board','give','tags']){$('#v-'+k).hidden=k!==v;$('#t-'+k).classList.toggle('on',k===v)}
-  document.body.dataset.view=v;if(typeof drawCart==='function')try{drawCart()}catch{};  $('#days').hidden=v==='give'||v==='tags';if(v==='tags')renderTags();if(v==='sell')setTimeout(()=>{if(!document.querySelector('dialog[open]'))$('#q').focus()},50)}
+function route(){const h=location.hash.slice(1);let v=['board','give','tags'].includes(h)?h:h==='stock'?'sell':'pos';if(!S.canWrite)v='give';$('nav').hidden=!S.canWrite;
+  for(const k of['pos','sell','board','give','tags']){$('#v-'+k).hidden=k!==v;$('#t-'+k).classList.toggle('on',k===v)}
+  document.body.dataset.view=v;if(typeof drawCart==='function')try{drawCart()}catch{};  $('#days').hidden=v==='give'||v==='tags'||v==='pos';if(v==='pos'){try{drawPay()}catch{};setTimeout(()=>{if(!document.querySelector('dialog[open]')&&$('#scanOv').hidden)$('#pq').focus()},50)}if(v==='tags')renderTags();if(v==='sell')setTimeout(()=>{if(!document.querySelector('dialog[open]'))$('#q').focus()},50)}
 addEventListener('hashchange',route);
 
 const status=t=>$('#st').textContent=t?' · '+t:'';
@@ -506,8 +524,8 @@ async function openScan(){$('#scanOv').hidden=false;drawScan();$('#svMsg').textC
     $('#svMsg').textContent='태그 바코드를 네모 안에 비춰 주세요'}
   catch(e){$('#svMsg').textContent='카메라를 열 수 없어요 — 브라우저 카메라 권한을 허용해 주세요'}}
 async function closeScan(){try{if(QR){await QR.stop();QR.clear()}}catch{};QR=null;$('#scanOv').hidden=true;drawCart()}
-$('#camBtn').onclick=openScan;$('#svClose').onclick=closeScan;
-$('#svPay').onclick=async()=>{await closeScan();if(CART.length)$('#cbPay').click()};
+$('#svClose').onclick=closeScan;
+$('#svPay').onclick=async()=>{await closeScan();location.hash='';route()};
 let CART=[];try{CART=JSON.parse(localStorage.getItem('soyohoCart')||'[]')}catch{}
 let PAY='card',DT='won';
 const saveCart=()=>{try{localStorage.setItem('soyohoCart',JSON.stringify(CART))}catch{};drawCart()};
@@ -527,12 +545,12 @@ function drawCart(){CART=CART.filter(c=>S.items.some(i=>i.id===c.itemId)||!S.ite
   const n=CART.reduce((t,c)=>t+c.qty,0),sumv=CART.reduce((t,c)=>t+lineAmt(c),0);
   const show=n>0&&S.canWrite&&!$('#v-sell').hidden;$('#cartBar').hidden=!show;document.body.classList.toggle('has-cart',show);
   $('#cbSum').textContent=won(sumv);$('#cbCnt').textContent=`${n}점`;
-  if($('#dPay').open)drawPay()}
+  if(!$('#v-pos').hidden)drawPay()}
 function drawPay(){const it=id=>S.items.find(i=>i.id===id)||{};
   $('#pLines').innerHTML=CART.length?CART.map((c,k)=>{const i=it(c.itemId);return `<div class="pl"><div class="nm2"><span class="code">${esc(i.code||'')}</span> ${esc(i.name||'')}${c.price<+i.price&&!c.svc?' <span class="flag f-sale">세일</span>':''}${c.svc?' <span class="flag f-svc">자판기 서비스</span>':''}</div><div class="amt">${won(lineAmt(c))}</div>
     <div class="ctl"><span class="q"><button type="button" data-dq="${k}" data-d="-1" aria-label="빼기">−</button><b>${c.qty}</b><button type="button" data-dq="${k}" data-d="1" aria-label="더하기">+</button></span>
-    <input type="number" inputmode="numeric" min="0" value="${c.price}" data-pp="${k}" aria-label="단가"><label class="ck"><input type="checkbox" data-sv="${k}" ${c.svc?'checked':''}>자판기 서비스</label></div></div>`}).join(''):'<div class="empty">담은 상품이 없어요</div>';
-  const{G,D,M,C,sh}=alloc(CART);const tot=G-D;$('#pTotal').textContent=won(tot);
+    <input type="number" inputmode="numeric" min="0" value="${c.price}" data-pp="${k}" aria-label="단가"><label class="ck"><input type="checkbox" data-sv="${k}" ${c.svc?'checked':''}>자판기 서비스</label></div></div>`}).join(''):'<div class="empty">품번 3자리를 입력하거나 📷 스캔으로 찍으세요</div>';
+  const{G,D,M,C,sh}=alloc(CART);const tot=G-D;$('#pTotal').textContent=won(tot);$('#pbTotal').textContent=won(tot);$('#posBar').hidden=!CART.length;$('#pbOk').disabled=!CART.length;
   const L=CART.reduce((t,c)=>t+c.qty*(+it(c.itemId).price||0),0);
   $('#pSub').innerHTML=(L!==G?`<div><span>정가 합계</span><span>${won(L)}</span></div><div><span>상품별 할인·자판기 서비스</span><span>−${won(L-G)}</span></div>`:'')+(M?`<div><span>전체 할인${DT==='pct'?' ('+esc(+$('#pDisc').value||0)+'%)':''}</span><span>−${won(M)}</span></div>`:'')+(C?`<div><span>카페 이용 고객 ${CAFE}%</span><span>−${won(C)}</span></div>`:'');
   $('#pCafe').classList.toggle('on',CAFEON);
@@ -547,11 +565,16 @@ $('#pLines').addEventListener('change',e=>{const t=e.target;if(t.dataset.pp){con
   if(t.dataset.sv){const c=CART[+t.dataset.sv];if(c){c.svc=t.checked;saveCart()}}});
 $('#pDisc').oninput=drawPay;$('#pCafe').onclick=()=>{CAFEON=!CAFEON;drawPay()};$('#pDiscT').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;DT=b.dataset.t;drawPay()};
 $('#pMethod').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;PAY=b.dataset.m;drawPay()};
-$('#cbPay').onclick=()=>{PAY='card';DT='won';CAFEON=false;$('#pDisc').value='';drawPay();$('#dPay').showModal()};
+$('#cbPay').onclick=()=>{location.hash='';route()};
+$('#pCam').onclick=()=>openScan();
+$('#pbOk').onclick=()=>$('#fPay').requestSubmit();
+let pqt;$('#pq').oninput=()=>{const v=$('#pq').value.trim();clearTimeout(pqt);const hit=/^\d{3}$/.test(v)&&S.items.find(i=>String(i.code)===v);if(hit)pqt=setTimeout(()=>{$('#pq').value='';pick(hit.id)},250)};
+$('#pq').onkeydown=e=>{if(e.key!=='Enter')return;e.preventDefault();clearTimeout(pqt);const c=normCode($('#pq').value);const it=S.items.find(i=>String(i.code)===c);$('#pq').value='';if(it)pick(it.id);else if(c)status('품번 '+c+'을 찾지 못했어요')};
+$('#pClear').onclick=()=>{const b=$('#pClear');if(!CART.length)return;if(!b.dataset.ok){b.dataset.ok=1;b.textContent='정말 비울까요?';setTimeout(()=>{delete b.dataset.ok;b.textContent='전체 비우기'},2500);return}delete b.dataset.ok;b.textContent='전체 비우기';CART=[];saveCart();render()};
 $('#cbClear').onclick=()=>{if(!$('#cbClear').dataset.ok){$('#cbClear').dataset.ok=1;$('#cbClear').textContent='정말?';setTimeout(()=>{delete $('#cbClear').dataset.ok;$('#cbClear').textContent='비우기'},2500);return}
   delete $('#cbClear').dataset.ok;$('#cbClear').textContent='비우기';CART=[];saveCart();render()};
 $('#fPay').onsubmit=e=>{e.preventDefault();if(!CART.length)return;const lines=CART.slice(),pay=PAY,order=Date.now().toString(36);const{M,C,sh,shC}=alloc(lines),cafe=CAFEON;const dnote=[M?(DT==='pct'?`전체 ${+$('#pDisc').value||0}% 할인`:`전체 ${won(M)} 할인`):'',cafe?`카페 ${CAFE}% 할인`:''].filter(Boolean).join(' · ');
-  $('#dPay').close();CART=[];saveCart();
+  CART=[];$('#pDisc').value='';CAFEON=false;DT='won';PAY='card';saveCart();render();$('#pq').focus();
   w(async()=>{const now=Date.now();
     let paid=0;
     for(const[k,c]of lines.entries()){const it=S.items.find(i=>i.id===c.itemId);if(!it)continue;const lp=+it.price||0,rate=+it.rate||0;
