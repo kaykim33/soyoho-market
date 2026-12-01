@@ -148,6 +148,7 @@ body.has-cart main{padding-bottom:90px}
 <main>
 <section class="band" id="v-sell">
   <div class="kpis" id="k1"></div>
+  <div class="kpis inv" id="inv1" style="margin-top:10px"></div>
   <div class="bar"><h2>상품</h2>
     <div class="legend"><span><i class="d s"></i>판매</span><span><i class="d r"></i>예약</span><span><i class="d"></i>남음</span>
     <a class="g" href="/soyoho-market-template.xlsx" download="소요호마켓_상품등록양식.xlsx">양식 받기</a><button class="g w" id="expBtn">목록 내보내기</button>
@@ -162,6 +163,7 @@ body.has-cart main{padding-bottom:90px}
 
 <section class="band" id="v-board" hidden>
   <div class="kpis" id="k2"></div>
+  <h2>등록 상품</h2><div class="kpis inv" id="inv"></div>
   <h2>날짜별</h2><div class="scroll" id="byDay"></div>
   <h2>결제수단별</h2><div class="scroll" id="byPay"></div>
   <h2>할인 내역</h2><div class="scroll" id="byDisc"></div>
@@ -218,6 +220,7 @@ body.has-cart main{padding-bottom:90px}
   <div id="pLines"></div>
   <div class="pay" id="pMethod"><button type="button" data-m="card" class="chip on">카드</button><button type="button" data-m="transfer" class="chip">계좌이체</button></div>
   <div class="dsc"><label>전체 할인<input id="pDisc" type="number" inputmode="numeric" min="0" placeholder="0"></label><div class="pay" id="pDiscT"><button type="button" data-t="won" class="chip on">원</button><button type="button" data-t="pct" class="chip">%</button></div></div>
+  <button type="button" class="chip" id="pCafe" style="justify-self:start">☕ 카페 이용 고객 +5% 할인</button>
   <div class="sumrow" id="pSub"></div>
   <div class="tot"><span>합계</span><b id="pTotal">0원</b></div>
   <div class="calc" id="pGive"></div>
@@ -294,6 +297,10 @@ function kpis(el){const a=daySales();const disc=sum(a,s=>(+s.listPrice||0)*(+s.q
 function render(){
   $('#days').innerHTML=DAYS.map(d=>`<button class="chip ${S.day===d[0]?'on':''}" data-day="${d[0]}">${d[1]}</button>`).join('');
   kpis($('#k1'));kpis($('#k2'));
+  {const lv=l=>S.items.filter(i=>!l||i.line===l),exp=a=>sum(a,i=>(+i.price||0)*(+i.stock||0)),eg=a=>sum(a,i=>(+i.price||0)*(+i.stock||0)*(+i.rate||0)/100),pc=a=>sum(a,i=>+i.stock||0);
+   const row=(t,a)=>`<div class="kpi"><span>${t}</span><b>${a.length}종 · ${pc(a)}점</b></div>`;
+   const html=row('전체 등록',lv())+`<div class="kpi"><span>총 예상 판매 금액</span><b>${won(exp(lv()))}</b></div><div class="kpi gv"><span>예상 기부금</span><b>${won(eg(lv()))}</b></div>`+`<div class="kpi"><span>소요호 / 초소요호</span><b>${lv('so').length}종 · ${lv('cho').length}종</b></div>`;
+   $('#inv').innerHTML=html;$('#inv1').innerHTML=html}
   // items
   const its=[...S.items].filter(i=>!Q||String(i.code||'').toUpperCase().includes(Q)||String(i.name).toUpperCase().includes(Q)).sort((a,b)=>String(a.code||'~').localeCompare(String(b.code||'~'),'en',{numeric:true}));
   $('#items').innerHTML=its.length?its.map(it=>{const st=itemStat(it);const n=+it.stock||0;
@@ -315,7 +322,7 @@ function render(){
   const PM={cash:'현금',transfer:'계좌이체',card:'카드',etc:'미지정'};const pa=daySales();
   $('#byPay').innerHTML=`<table><thead><tr><th>결제수단</th><th class="n">건수</th><th class="n">금액</th></tr></thead><tbody>${['card','transfer','cash','etc'].map(k=>{const b=pa.filter(x=>(x.pay||'etc')===k);return b.length?`<tr><td>${PM[k]}</td><td class="n">${new Set(b.map(x=>x.order||x.id)).size}</td><td class="n">${won(sum(b,x=>x.amount))}</td></tr>`:''}).join('')||'<tr><td colspan="3">기록 없음</td></tr>'}</tbody></table>`;
   const dl=[...daySales()].filter(x=>(+x.listPrice||0)*(+x.qty||0)>(+x.amount||0)).sort((x,y)=>y.at-x.at);
-  $('#byDisc').innerHTML=dl.length?`<table><thead><tr><th>시간</th><th>상품</th><th class="n">정가</th><th class="n">받은 금액</th><th class="n">할인</th><th>사유</th></tr></thead><tbody>${dl.map(x=>{const L=(+x.listPrice||0)*x.qty,why=[x.flags?.service?'자판기 서비스':'',(+x.discItem||(x.flags?.sale&&!x.discOrder))?'가격 조정':'',+x.discOrder?'전체 할인':''].filter(Boolean).join('·')||'가격 조정';
+  $('#byDisc').innerHTML=dl.length?`<table><thead><tr><th>시간</th><th>상품</th><th class="n">정가</th><th class="n">받은 금액</th><th class="n">할인</th><th>사유</th></tr></thead><tbody>${dl.map(x=>{const L=(+x.listPrice||0)*x.qty,why=[x.flags?.service?'자판기 서비스':'',(+x.discItem||(x.flags?.sale&&!x.discOrder))?'가격 조정':'',+x.discOrder?'전체 할인':'',x.flags?.cafe?'카페 5%':''].filter(Boolean).join('·')||'가격 조정';
     return `<tr><td>${esc(dk(x.at).replace('-','.'))} ${tm(x.at)}</td><td><span class="code">${esc(x.code||'')}</span> ${esc(x.name||'')} ×${esc(x.qty)}</td><td class="n">${won(L)}</td><td class="n">${won(x.amount)}</td><td class="n">−${won(L-(+x.amount||0))}</td><td>${esc(why)}</td></tr>`}).join('')}<tr><td colspan="4"><b>합계</b></td><td class="n"><b>−${won(sum(dl,x=>(+x.listPrice||0)*x.qty-(+x.amount||0)))}</b></td><td></td></tr></tbody></table>`:'<div class="empty">할인한 판매가 없어요.</div>';
   const bi=S.items.map(it=>{const b=a.filter(s=>s.itemId===it.id);return{it,q:sum(b,s=>s.qty),m:sum(b,s=>s.amount),g:sum(b,s=>s.donation)}}).sort((x,y)=>y.q-x.q);
   $('#byItem').innerHTML=bi.length?`<table><thead><tr><th>상품</th><th class="n">판매</th><th class="n">매출</th><th class="n">기부</th><th class="n">남음</th></tr></thead><tbody>${bi.map(r=>`<tr><td><span class="code">${esc(r.it.code||'')}</span> ${esc(r.it.name)} <span class="tag">${esc(LINES[r.it.line]?.n||'')}</span></td><td class="n">${r.q}</td><td class="n">${won(r.m)}</td><td class="n">${won(r.g)}</td><td class="n">${itemStat(r.it).left}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">상품이 없어요.</div>';
@@ -449,11 +456,13 @@ function pick(id){const it=S.items.find(i=>i.id===id);if(!it)return;const st=ite
   if(st.left>cartQty(id)){const c=CART.find(c=>c.itemId===id&&!c.svc&&c.price===+it.price);if(c)c.qty++;else CART.push({itemId:id,qty:1,price:+it.price,svc:false});saveCart();render();status(`${it.code?it.code+' ':''}${it.name} 담음`)}
   else if(st.rv)openSale(id);else status('남은 수량이 없어요')}
 const lineAmt=c=>c.svc?0:c.qty*c.price;
-function alloc(lines){const G=lines.reduce((t,c)=>t+lineAmt(c),0);const v=Math.max(0,+$('#pDisc').value||0);
-  let D=DT==='pct'?Math.round(G*Math.min(100,v)/100):v;D=Math.min(D,G);
-  const sh=lines.map(c=>G?Math.floor(D*lineAmt(c)/G):0);let rest=D-sh.reduce((a,b)=>a+b,0);
-  for(let k=lines.length-1;k>=0&&rest>0;k--){const room=lineAmt(lines[k])-sh[k];const add=Math.min(room,rest);sh[k]+=add;rest-=add}
-  return{G,D,sh}}
+const CAFE=5;let CAFEON=false;
+function split(lines,base,D){const B=base.reduce((a,b)=>a+b,0);const sh=base.map(x=>B?Math.floor(D*x/B):0);let rest=D-sh.reduce((a,b)=>a+b,0);
+  for(let k=lines.length-1;k>=0&&rest>0;k--){const add=Math.min(base[k]-sh[k],rest);sh[k]+=add;rest-=add}return sh}
+function alloc(lines){const base=lines.map(lineAmt),G=base.reduce((a,b)=>a+b,0);const v=Math.max(0,+$('#pDisc').value||0);
+  let M=DT==='pct'?Math.round(G*Math.min(100,v)/100):v;M=Math.min(M,G);const shM=split(lines,base,M);
+  const after=base.map((x,k)=>x-shM[k]);const C=CAFEON?Math.round((G-M)*CAFE/100):0;const shC=split(lines,after,C);
+  return{G,M,C,D:M+C,shM,shC,sh:shM.map((x,k)=>x+shC[k])}}
 function drawCart(){CART=CART.filter(c=>S.items.some(i=>i.id===c.itemId)||!S.items.length);
   const n=CART.reduce((t,c)=>t+c.qty,0),sumv=CART.reduce((t,c)=>t+lineAmt(c),0);
   const show=n>0&&S.canWrite&&!$('#v-sell').hidden;$('#cartBar').hidden=!show;document.body.classList.toggle('has-cart',show);
@@ -463,9 +472,10 @@ function drawPay(){const it=id=>S.items.find(i=>i.id===id)||{};
   $('#pLines').innerHTML=CART.length?CART.map((c,k)=>{const i=it(c.itemId);return `<div class="pl"><div class="nm2"><span class="code">${esc(i.code||'')}</span> ${esc(i.name||'')}${c.price<+i.price&&!c.svc?' <span class="flag f-sale">세일</span>':''}${c.svc?' <span class="flag f-svc">자판기 서비스</span>':''}</div><div class="amt">${won(lineAmt(c))}</div>
     <div class="ctl"><span class="q"><button type="button" data-dq="${k}" data-d="-1" aria-label="빼기">−</button><b>${c.qty}</b><button type="button" data-dq="${k}" data-d="1" aria-label="더하기">+</button></span>
     <input type="number" inputmode="numeric" min="0" value="${c.price}" data-pp="${k}" aria-label="단가"><label class="ck"><input type="checkbox" data-sv="${k}" ${c.svc?'checked':''}>자판기 서비스</label></div></div>`}).join(''):'<div class="empty">담은 상품이 없어요</div>';
-  const{G,D,sh}=alloc(CART);const tot=G-D;$('#pTotal').textContent=won(tot);
+  const{G,D,M,C,sh}=alloc(CART);const tot=G-D;$('#pTotal').textContent=won(tot);
   const L=CART.reduce((t,c)=>t+c.qty*(+it(c.itemId).price||0),0);
-  $('#pSub').innerHTML=(L!==G?`<div><span>정가 합계</span><span>${won(L)}</span></div><div><span>상품별 할인·자판기 서비스</span><span>−${won(L-G)}</span></div>`:'')+(D?`<div><span>전체 할인${DT==='pct'?' ('+esc(+$('#pDisc').value||0)+'%)':''}</span><span>−${won(D)}</span></div>`:'');
+  $('#pSub').innerHTML=(L!==G?`<div><span>정가 합계</span><span>${won(L)}</span></div><div><span>상품별 할인·자판기 서비스</span><span>−${won(L-G)}</span></div>`:'')+(M?`<div><span>전체 할인${DT==='pct'?' ('+esc(+$('#pDisc').value||0)+'%)':''}</span><span>−${won(M)}</span></div>`:'')+(C?`<div><span>카페 이용 고객 ${CAFE}%</span><span>−${won(C)}</span></div>`:'');
+  $('#pCafe').classList.toggle('on',CAFEON);
   document.querySelectorAll('#pDiscT .chip').forEach(b=>b.classList.toggle('on',b.dataset.t===DT));
   document.querySelectorAll('#pMethod .chip').forEach(b=>b.classList.toggle('on',b.dataset.m===PAY));
   const g=CART.reduce((t,c,k)=>{const i=it(c.itemId);return t+Math.round((lineAmt(c)-sh[k])*(+i.rate||0)/100)},0);$('#pGive').innerHTML=`이번 계산 기부 <b>${won(g)}</b>`;
@@ -475,20 +485,20 @@ $('#pLines').addEventListener('click',e=>{const b=e.target.closest('[data-dq]');
   if(nq<=0)CART.splice(+b.dataset.dq,1);else if(+b.dataset.d>0&&cartQty(c.itemId)>=st.left)status('남은 수량을 넘어요');else c.qty=nq;saveCart()});
 $('#pLines').addEventListener('change',e=>{const t=e.target;if(t.dataset.pp){const c=CART[+t.dataset.pp];if(c){c.price=Math.max(0,+t.value||0);saveCart()}}
   if(t.dataset.sv){const c=CART[+t.dataset.sv];if(c){c.svc=t.checked;saveCart()}}});
-$('#pDisc').oninput=drawPay;$('#pDiscT').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;DT=b.dataset.t;drawPay()};
+$('#pDisc').oninput=drawPay;$('#pCafe').onclick=()=>{CAFEON=!CAFEON;drawPay()};$('#pDiscT').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;DT=b.dataset.t;drawPay()};
 $('#pMethod').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;PAY=b.dataset.m;drawPay()};
-$('#cbPay').onclick=()=>{PAY='card';DT='won';$('#pDisc').value='';drawPay();$('#dPay').showModal()};
+$('#cbPay').onclick=()=>{PAY='card';DT='won';CAFEON=false;$('#pDisc').value='';drawPay();$('#dPay').showModal()};
 $('#cbClear').onclick=()=>{if(!$('#cbClear').dataset.ok){$('#cbClear').dataset.ok=1;$('#cbClear').textContent='정말?';setTimeout(()=>{delete $('#cbClear').dataset.ok;$('#cbClear').textContent='비우기'},2500);return}
   delete $('#cbClear').dataset.ok;$('#cbClear').textContent='비우기';CART=[];saveCart();render()};
-$('#fPay').onsubmit=e=>{e.preventDefault();if(!CART.length)return;const lines=CART.slice(),pay=PAY,order=Date.now().toString(36);const{D,sh}=alloc(lines);const dnote=D?(DT==='pct'?`전체 ${+$('#pDisc').value||0}% 할인`:`전체 ${won(D)} 할인`):'';
+$('#fPay').onsubmit=e=>{e.preventDefault();if(!CART.length)return;const lines=CART.slice(),pay=PAY,order=Date.now().toString(36);const{M,C,sh,shC}=alloc(lines),cafe=CAFEON;const dnote=[M?(DT==='pct'?`전체 ${+$('#pDisc').value||0}% 할인`:`전체 ${won(M)} 할인`):'',cafe?`카페 ${CAFE}% 할인`:''].filter(Boolean).join(' · ');
   $('#dPay').close();CART=[];saveCart();
   w(async()=>{const now=Date.now();
     let paid=0;
     for(const[k,c]of lines.entries()){const it=S.items.find(i=>i.id===c.itemId);if(!it)continue;const lp=+it.price||0,rate=+it.rate||0;
       const gross=lineAmt(c),amount=gross-sh[k];paid+=amount;const discItem=c.qty*lp-gross;
       await api('POST','sales',{itemId:it.id,code:it.code||'',name:it.name,line:it.line,qty:c.qty,listPrice:lp,price:c.svc?0:c.price,gross,amount,rate,donation:Math.round(amount*rate/100),
-        discItem,discOrder:sh[k],discTotal:discItem+sh[k],
-        flags:{sale:(!c.svc&&c.price<lp)||sh[k]>0,service:c.svc,resv:false,orderDisc:sh[k]>0},resvId:null,note:dnote,pay,order,at:now,day:dk(now)})}
+        discItem,discOrder:sh[k]-shC[k],discCafe:shC[k],discTotal:discItem+sh[k],
+        flags:{sale:(!c.svc&&c.price<lp)||sh[k]>0,service:c.svc,resv:false,orderDisc:sh[k]-shC[k]>0,cafe},resvId:null,note:dnote,pay,order,at:now,day:dk(now)})}
     await load();status(`결제 완료 · ${won(paid)}`)})};
 $('#expBtn').onclick=async()=>{try{await loadXLSX()}catch{status('엑셀 도구를 불러오지 못했어요');return}
   const rows=[...S.items].sort((a,b)=>String(a.code||'~').localeCompare(String(b.code||'~'),'en',{numeric:true})).map(i=>({'품번':i.code?+i.code||i.code:'','상품명':i.name,'라인':LINES[i.line]?.n||'','정가(원)':+i.price||0,'준비수량':+i.stock||0,'기부율(%)':+i.rate||0,'메모':''}));
