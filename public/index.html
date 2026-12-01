@@ -118,10 +118,10 @@ body[data-view=give] header{background-color:#0d1946}body[data-view=give] header
 #v-give input{background:#ffffff14;border-color:#ffffff40;color:#fff}#v-give button.g{color:#fff;border-color:#ffffff80}
 #v-give .org{display:inline-flex;align-items:center;gap:8px;font-weight:700;font-size:15px;color:#fff;background:#ffffff1a;border:1px solid #ffffff40;border-radius:999px;padding:6px 14px;margin-bottom:14px}
 #v-give .org::before{content:"";width:8px;height:8px;border-radius:50%;background:#ff4d63}
-#cartBar{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;gap:10px;align-items:center;padding:12px max(4vw,16px) calc(12px + env(safe-area-inset-bottom));background:#16338f;color:#fff;box-shadow:0 -10px 30px -12px #0006}
+#cartBar{position:fixed;left:max(2vw,8px);right:max(2vw,8px);bottom:calc(64px + env(safe-area-inset-bottom));z-index:5;display:flex;gap:10px;align-items:center;padding:12px 16px;border-radius:18px;background:#16338f;color:#fff;box-shadow:0 -10px 30px -12px #0006}
 #cartBar>div{flex:1}#cartBar b{font-size:22px;margin-right:8px;white-space:nowrap}#cartBar .meta{color:#cdd8ff}
 #cartBar button.p{background:#fff;color:#16338f;border-color:#fff;flex:none}#cartBar button.g{color:#fff;border-color:#ffffff80}
-body.has-cart main{padding-bottom:90px}
+body.has-cart main{padding-bottom:160px}
 .pl{display:grid;grid-template-columns:1fr auto;gap:6px 10px;padding:10px 0;border-bottom:1px solid var(--line)}
 .pl .nm2{font-weight:700}.pl .ctl{display:flex;gap:6px;align-items:center;flex-wrap:wrap;grid-column:1/-1}
 .pl .ctl input[type=number]{width:110px}.pl .ctl .q{display:inline-flex;align-items:center;gap:4px}.pl .ctl .q button{width:36px;min-height:36px;border-radius:50%;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;cursor:pointer}
@@ -137,7 +137,7 @@ body.has-cart main{padding-bottom:90px}
 #reader{flex:1;min-height:0;overflow:hidden;position:relative;background:#000}#reader video{width:100%!important;height:100%!important;object-fit:cover}
 .sv-last{padding:8px 16px;min-height:76px;display:grid;gap:4px;font-size:15px}.sv-last div{display:flex;justify-content:space-between;gap:8px}.sv-last .new{animation:pop .5s}
 @keyframes pop{from{background:#ff4d6355}to{background:transparent}}
-.sv-bot{display:flex;gap:10px;align-items:center;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:#16338f}.sv-bot>div{flex:1}.sv-bot b{font-size:22px;margin-right:8px}
+.sv-bot{display:flex;gap:10px;align-items:center;padding:12px 16px calc(70px + env(safe-area-inset-bottom));background:#16338f}.sv-bot>div{flex:1}.sv-bot b{font-size:22px;margin-right:8px}
 .sv-bot button.p{background:#fff;color:#16338f;border-color:#fff;flex:none}.sv-bot button.g{color:#fff;border-color:#ffffff80}
 #scanOv.flash #reader{outline:6px solid #4ade80;outline-offset:-6px}
 #v-give h3{font:700 15px "Noto Sans KR";color:#ffd6dc;margin:22px 0 0}
